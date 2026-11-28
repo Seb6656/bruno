@@ -100,6 +100,7 @@ export const buildSidebarLocators = (page: Page) => {
     /** Same, for a folder or request row */
     itemSearchMatch: (name: string) => itemRow(name).getByTestId('sidebar-search-match'),
     collapseAllButton: () => page.getByTestId('collections-header-collapse-all'),
+    collapseAllWrapper: () => page.getByTestId('collections-header-collapse-all-wrapper'),
     searchToggle: () => page.getByTestId('sidebar-search-toggle'),
     searchInput: () => page.getByTestId('sidebar-search-input'),
     searchClear: () => page.getByTestId('sidebar-search-clear-icon'),

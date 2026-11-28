@@ -53,6 +53,7 @@ const CollectionsSection = () => {
   const debouncedSearchText = useDebounce(trimmedSearchText, 300, { shouldSkipDebounce: isEmptyQuery });
   // Follows the raw text so the button greys out as soon as the user types; the tree uses the debounced value.
   const isSearching = trimmedSearchText !== '';
+  const collapseAllLabel = isSearching ? 'Clear the search to collapse all' : 'Collapse all';
 
   const activeWorkspace = useSelector(selectActiveWorkspace);
 
@@ -337,14 +338,19 @@ const CollectionsSection = () => {
         </ActionIcon>
       </MenuDropdown>
 
-      <ActionIcon
-        onClick={handleCollapseAll}
-        disabled={isSearching}
-        label={isSearching ? 'Clear the search to collapse all' : 'Collapse all'}
-        data-testid="collections-header-collapse-all"
-      >
-        <IconFoldDown size={14} stroke={1.5} aria-hidden="true" />
-      </ActionIcon>
+      {/* Chromium shows no title tooltip on a disabled button, so while disabled the button lets the
+          pointer through and the wrapper carries the tooltip. */}
+      <span className="inline-flex" title={isSearching ? collapseAllLabel : undefined} data-testid="collections-header-collapse-all-wrapper">
+        <ActionIcon
+          onClick={handleCollapseAll}
+          disabled={isSearching}
+          label={collapseAllLabel}
+          className={isSearching ? 'pointer-events-none' : ''}
+          data-testid="collections-header-collapse-all"
+        >
+          <IconFoldDown size={14} stroke={1.5} aria-hidden="true" />
+        </ActionIcon>
+      </span>
 
       <MenuDropdown
         data-testid="collections-header-actions-menu"

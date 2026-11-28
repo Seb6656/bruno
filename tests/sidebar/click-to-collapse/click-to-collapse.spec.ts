@@ -346,7 +346,7 @@ test.describe('Collapse all', () => {
   });
 
   test('during a search it is disabled and leaves the tree alone', async ({ launchElectronApp, createTmpDir }) => {
-    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { app, page, locators } = await launch(launchElectronApp, createTmpDir);
     const { sidebar } = locators;
 
     try {
@@ -361,6 +361,14 @@ test.describe('Collapse all', () => {
       await test.step('The button is disabled with an explanatory tooltip', async () => {
         await expect(sidebar.collapseAllButton()).toBeDisabled();
         await expect(sidebar.collapseAllButton()).toHaveAttribute('title', 'Clear the search to collapse all');
+        // Chromium shows no tooltip on a disabled button: the pointer must land on the titled wrapper instead.
+        await expect(sidebar.collapseAllWrapper()).toHaveAttribute('title', 'Clear the search to collapse all');
+        const box = await sidebar.collapseAllButton().boundingBox();
+        const hitTestId = await page.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid]')?.getAttribute('data-testid'),
+          { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }
+        );
+        expect(hitTestId).toBe('collections-header-collapse-all-wrapper');
         await sidebar.collapseAllButton().click({ force: true });
         await expect(sidebar.request('invoice-create')).toBeVisible();
         await expectExpanded(sidebar.collectionChevron(INVOICING));

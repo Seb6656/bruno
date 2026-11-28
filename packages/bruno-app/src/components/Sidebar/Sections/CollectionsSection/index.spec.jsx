@@ -72,6 +72,8 @@ describe('CollectionsSection Collapse all button', () => {
     const button = screen.getByTestId('collections-header-collapse-all');
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute('title', 'Collapse all');
+    expect(screen.getByTestId('collections-header-collapse-all-wrapper')).not.toHaveAttribute('title');
+    expect(button).not.toHaveClass('pointer-events-none');
     fireEvent.click(button);
     expect(actions).toEqual([
       { type: 'collections/collapseAllCollections', payload: { collectionUids: ['a', 'b'] } }
@@ -91,6 +93,9 @@ describe('CollectionsSection Collapse all button', () => {
       expect(screen.getByTestId('debounced')).toHaveTextContent('abc');
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute('title', 'Clear the search to collapse all');
+      // A disabled button gets no hover tooltip in Chromium, so the wrapper carries it and the button passes the pointer through.
+      expect(screen.getByTestId('collections-header-collapse-all-wrapper')).toHaveAttribute('title', 'Clear the search to collapse all');
+      expect(button).toHaveClass('pointer-events-none');
       fireEvent.click(button);
       expect(actions.filter((a) => a.type === 'collections/collapseAllCollections')).toEqual([]);
     } finally {
