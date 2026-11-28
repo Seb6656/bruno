@@ -295,6 +295,15 @@ export const collectionsSlice = createSlice({
         collapseAllItemsInCollection(collection);
       }
     },
+    collapseAllCollections: (state, action) => {
+      const { collectionUids = [] } = action.payload;
+      collectionUids.forEach((collectionUid) => {
+        const collection = findCollectionByUid(state.collections, collectionUid);
+        if (collection) {
+          collapseAllItemsInCollection(collection);
+        }
+      });
+    },
     updateCollectionMountStatus: (state, action) => {
       const collection = findCollectionByUid(state.collections, action.payload.collectionUid);
       if (collection) {
@@ -4373,6 +4382,7 @@ export const {
   clearEnvironmentsDraft,
   newEphemeralHttpRequest,
   collapseFullCollection,
+  collapseAllCollections,
   toggleCollection,
   expandCollection,
   collapseCollection,

@@ -2760,14 +2760,14 @@ export const selectEnvironment = (environmentUid, collectionUid) => (dispatch, g
   });
 };
 
-export const selectSidebarRange = ({ uid, searchText }) => (dispatch, getState) => {
+export const selectSidebarRange = ({ uid, searchText, searchCollapsedUids }) => (dispatch, getState) => {
   const state = getState();
   const { collections, collectionSortOrder, lastClickedSidebarUid } = state.collections;
   const { workspaces, activeWorkspaceUid } = state.workspaces;
   const activeWorkspace = workspaces.find((w) => w.uid === activeWorkspaceUid) || workspaces.find((w) => w.type === 'default');
 
   const sidebarEntries = buildSidebarEntries({ collections, workspaces, activeWorkspace, collectionSortOrder });
-  const visibleUids = getVisibleSidebarUidsInOrder({ sidebarEntries, searchText });
+  const visibleUids = getVisibleSidebarUidsInOrder({ sidebarEntries, searchText, searchCollapsedUids });
 
   const clickedIndex = visibleUids.indexOf(uid);
   if (clickedIndex === -1) return;

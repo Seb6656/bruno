@@ -137,10 +137,36 @@ const revealCollectionsTop = async (page: Page) => {
   await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
 };
 
+const isChevronExpanded = (chevron: Locator) =>
+  chevron.evaluate((el: HTMLElement) => el.classList.contains('rotate-90'));
+
+/**
+ * Click a collection's name so it is selected AND expanded, whatever state it is in.
+ * Clicking the name of a selected, expanded collection collapses it, so a helper that "opens" a
+ * collection that may already be open must put it back if the click folded it.
+ * @param page - The page object
+ * @param collectionName - The name of the collection
+ * @param options - persist: double-click to make the tab permanent
+ * @returns void
+ */
+const clickCollectionKeepExpanded = async (page: Page, collectionName: string, { persist = false } = {}) => {
+  const sidebar = buildCommonLocators(page).sidebar;
+  const chevron = sidebar.collectionChevron(collectionName);
+  const wasExpanded = await isChevronExpanded(chevron);
+  if (persist) {
+    await sidebar.collection(collectionName).dblclick();
+  } else {
+    await sidebar.collection(collectionName).click();
+  }
+  if (wasExpanded && !(await isChevronExpanded(chevron))) {
+    await sidebar.collection(collectionName).click();
+  }
+};
+
 const openCollection = async (page: Page, collectionName: string) => {
   await test.step(`Open collection "${collectionName}"`, async () => {
     await revealCollectionsTop(page);
-    await page.locator('#sidebar-collection-name').filter({ hasText: collectionName }).click();
+    await clickCollectionKeepExpanded(page, collectionName);
   });
 };
 
@@ -477,7 +503,7 @@ const createRequestFromEmptyStateCta = async (
   await test.step(`Create a ${requestType} request from the "+ Add request" CTA`, async () => {
     const { sidebar } = buildCommonLocators(page);
 
-    await sidebar.collection(collectionName).click();
+    await clickCollectionKeepExpanded(page, collectionName);
     await sidebar.emptyStateCta(collectionName).click();
     await sidebar.emptyStateCtaItem(requestType).click();
   });
@@ -602,7 +628,7 @@ const deleteRequest = async (page, requestName: string, collectionName: string) 
     const locators = buildCommonLocators(page);
 
     // Click on the collection first to open it if it's closed
-    await locators.sidebar.collection(collectionName).click();
+    await clickCollectionKeepExpanded(page, collectionName);
 
     const request = page
       .locator(`[data-collection-id="${collectionSlug(collectionName)}"]`)
@@ -1633,8 +1659,7 @@ const sendRequest = async (
 */
 const openRequest = async (page: Page, collectionName: string, requestName: string, { persist = false } = {}) => {
   await test.step(`Navigate to collection "${collectionName}" and open request "${requestName}"`, async () => {
-    const collectionContainer = page.getByTestId('sidebar-collection-row').filter({ hasText: collectionName });
-    await collectionContainer.click();
+    await clickCollectionKeepExpanded(page, collectionName);
     const request = page
       .locator(`[data-collection-id="${collectionSlug(collectionName)}"]`)
       .getByTestId('sidebar-collection-item-row')
@@ -1659,16 +1684,21 @@ const openRequest = async (page: Page, collectionName: string, requestName: stri
  */
 const openfolder = async (page: Page, collectionName: string, folderName: string, { persist = false } = {}) => {
   await test.step(`Open folder "${folderName}" in collection "${collectionName}"`, async () => {
-    const collectionContainer = page.getByTestId('sidebar-collection-row').filter({ hasText: collectionName });
-    await collectionContainer.click();
+    await clickCollectionKeepExpanded(page, collectionName);
     const folder = page
       .locator(`[data-collection-id="${collectionSlug(collectionName)}"]`)
       .getByTestId('sidebar-collection-item-row')
       .filter({ hasText: folderName });
+    // A click on the name of a selected, expanded folder collapses it; keep it open.
+    const folderChevron = folder.getByTestId('folder-chevron');
+    const wasExpanded = await isChevronExpanded(folderChevron);
     if (!persist) {
       await folder.click();
     } else {
       await folder.dblclick();
+    }
+    if (wasExpanded && !(await isChevronExpanded(folderChevron))) {
+      await folder.click();
     }
   });
 };
@@ -1713,13 +1743,7 @@ const selectFolderScriptPaneTab = async (page: Page, tabName: 'pre-request' | 'p
 const openCollectionSettings = async (page: Page, collectionName: string, { persist = false } = {}) => {
   await test.step(`Open collection settings for "${collectionName}"`, async () => {
     await revealCollectionsTop(page);
-    const locators = buildCommonLocators(page);
-    const collection = locators.sidebar.collection(collectionName);
-    if (!persist) {
-      await collection.click();
-    } else {
-      await collection.dblclick();
-    }
+    await clickCollectionKeepExpanded(page, collectionName, { persist });
   });
 };
 
@@ -1806,11 +1830,16 @@ const focusCollectionSettingsTab = async (page: Page, { timeout = 10000 } = {}) 
 const openFolderRequest = async (page: Page, collectionName: string, folderName: string, requestName: string) => {
   await test.step(`Open folder request "${requestName}" in "${folderName}"`, async () => {
     const { sidebar, tabs } = buildCommonLocators(page);
-    const collectionRow = sidebar.collectionRow(collectionName);
-    await collectionRow.click();
+    await clickCollectionKeepExpanded(page, collectionName);
     const folder = sidebar.collectionScope(collectionName).locator('.collection-item-name').filter({ has: page.getByText(folderName, { exact: true }) });
     await folder.waitFor({ state: 'visible' });
+    // A click on the name of a selected, expanded folder collapses it; keep it open.
+    const folderChevron = folder.getByTestId('folder-chevron');
+    const folderWasExpanded = await isChevronExpanded(folderChevron);
     await folder.click();
+    if (folderWasExpanded && !(await isChevronExpanded(folderChevron))) {
+      await folder.click();
+    }
     const request = sidebar.folderScope(folderName).locator('.collection-item-name').filter({ has: page.getByText(requestName, { exact: true }) });
     await request.waitFor({ state: 'visible' });
     await request.click();
@@ -2929,6 +2958,12 @@ const openFolderSettings = async (page: Page, collectionName: string, folderName
 
     await folderRow.dblclick();
     await expect(page.locator('.request-tab .tab-label').filter({ hasText: folderName })).toBeVisible();
+
+    // A click on the name of a selected, expanded folder collapses it; put it back.
+    const folderChevron = folderRow.getByTestId('folder-chevron');
+    if (!(await isChevronExpanded(folderChevron))) {
+      await folderChevron.click();
+    }
   });
 };
 

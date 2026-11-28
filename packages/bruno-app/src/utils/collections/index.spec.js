@@ -822,6 +822,32 @@ describe('getVisibleSidebarUidsInOrder parity with flattenSidebarTree', () => {
     expect(getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText })).toEqual(rows.map(rowUid));
   });
 
+  // c1 is not collapsed here; collapse 'c3' (Users) and folder 'f-other' (Other) which contain matches.
+  const searchCollapsedUids = new Set(['c3', 'f-other', 'f-refunds']);
+
+  it.each(queries)('still agrees with the rendered rows when the user collapsed rows during the search %p', (searchText) => {
+    const rows = flattenSidebarTree(entries, { searchText, searchCollapsedUids }).rows
+      .filter((row) => row.kind !== 'ghost' && row.kind !== 'empty-cta');
+
+    expect(getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText, searchCollapsedUids })).toEqual(rows.map(rowUid));
+  });
+
+  it('drops the children of search-collapsed rows but keeps the rows themselves', () => {
+    const uids = getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText: 'user', searchCollapsedUids: new Set(['c3']) });
+    expect(uids).toContain('c3');
+    expect(uids).not.toContain('r-user');
+
+    const refund = getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText: 'refund', searchCollapsedUids: new Set(['f-refunds']) });
+    expect(refund).toContain('f-refunds');
+    expect(refund).not.toContain('r-create');
+    expect(refund).not.toContain('f-nested');
+  });
+
+  it('ignores the search-collapsed set when there is no search', () => {
+    expect(getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText: '', searchCollapsedUids }))
+      .toEqual(getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText: '' }));
+  });
+
   it('actually exercises matched folders, apps and examples', () => {
     const uids = getVisibleSidebarUidsInOrder({ sidebarEntries: entries, searchText: 'refund' });
     expect(uids).toEqual(expect.arrayContaining(['f-refunds', 'app-refund', 'app-deep', 'ex-1', 'f-empty', 'r-inner']));

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Virtuoso } from 'react-virtuoso';
 import StyledWrapper from './StyledWrapper';
@@ -11,29 +11,33 @@ import { buildSidebarEntries, getSelectionInfo } from 'utils/collections/index';
 import { flattenSidebarTree } from 'utils/collections/flattenSidebarTree';
 import { CollectionItemDragPreview } from './Collection/CollectionItem/CollectionItemDragPreview';
 import useBulkActionsMenu from 'hooks/useBulkActionsMenu';
-import useDebounce from 'hooks/useDebounce';
+import useSidebarSearchCollapse from 'hooks/useSidebarSearchCollapse';
 import useSidebarAutoReveal from 'hooks/useSidebarAutoReveal';
 import BulkActionsMenu from 'components/Sidebar/Collections/BulkActionsMenu';
-import { selectCollections, selectCollectionSortOrder, selectSelectedSidebarUids } from 'src/selectors/collections';
+import { selectCollections, selectCollectionSortOrder, selectSelectedSidebarUids, selectSidebarWorkspace } from 'src/selectors/collections';
 
-const isEmptyQuery = (value) => typeof value === 'string' && value.trim() === '';
-
-const Collections = ({ showSearch, isCreatingCollection, onCreateClick, onDismissCreate, onOpenAdvancedCreate }) => {
-  const [searchText, setSearchText] = useState('');
-  const trimmedSearchText = searchText.trim();
-  const debouncedSearchText = useDebounce(trimmedSearchText, 300, { shouldSkipDebounce: isEmptyQuery });
+const Collections = ({
+  showSearch,
+  searchText,
+  setSearchText,
+  debouncedSearchText,
+  isCreatingCollection,
+  onCreateClick,
+  onDismissCreate,
+  onOpenAdvancedCreate
+}) => {
+  const { searchCollapsedUids, setSearchCollapsed } = useSidebarSearchCollapse(debouncedSearchText);
   const collections = useSelector(selectCollections);
   const collectionSortOrder = useSelector(selectCollectionSortOrder);
   const selectedSidebarUids = useSelector(selectSelectedSidebarUids);
   const workspaces = useSelector((state) => state.workspaces.workspaces);
-  const activeWorkspaceUid = useSelector((state) => state.workspaces.activeWorkspaceUid);
   const dispatch = useDispatch();
   const virtuosoRef = useRef(null);
   const scrollerRef = useRef(null);
 
   const { openBulkMenu, menuProps } = useBulkActionsMenu();
 
-  const activeWorkspace = workspaces.find((w) => w.uid === activeWorkspaceUid) || workspaces.find((w) => w.type === 'default');
+  const activeWorkspace = useSelector(selectSidebarWorkspace);
 
   // Build the sidebar list in workspace.yml order. Each entry is either a fully
   // loaded collection (rendered via <Collection />) or, for non-default workspaces,
@@ -46,8 +50,8 @@ const Collections = ({ showSearch, isCreatingCollection, onCreateClick, onDismis
 
   // Flatten the tree into ordered rows. itemsByUid / collectionsByUid resolve a row's live object.
   const { rows, itemsByUid, collectionsByUid, rowIndexByItemUid, rowIndexByCollectionUid } = useMemo(
-    () => flattenSidebarTree(sidebarEntries, { searchText: debouncedSearchText }),
-    [sidebarEntries, debouncedSearchText]
+    () => flattenSidebarTree(sidebarEntries, { searchText: debouncedSearchText, searchCollapsedUids }),
+    [sidebarEntries, debouncedSearchText, searchCollapsedUids]
   );
 
   // Ghost rows carry only path/name. GitRemoteCollectionRow needs the full entry (for `remote`).
@@ -145,6 +149,8 @@ const Collections = ({ showSearch, isCreatingCollection, onCreateClick, onDismis
               row={row}
               isFirst={index === 0}
               searchText={debouncedSearchText}
+              searchCollapsedUids={searchCollapsedUids}
+              onSetSearchCollapsed={setSearchCollapsed}
               openBulkMenu={openBulkMenu}
               itemsByUid={itemsByUid}
               collectionsByUid={collectionsByUid}

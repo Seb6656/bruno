@@ -216,7 +216,14 @@ export const openRunnerTab = async (page: Page, collectionName: string) => {
 export const openRunnerTabWithTagsReady = async (page: Page, collectionName: string, anyItemName: string) => {
   await test.step(`Mount "${collectionName}" and open its runner tab`, async () => {
     const locators = buildCommonLocators(page);
+    // Clicking a selected, expanded collection collapses it; re-expand if the click folded it.
+    const chevron = locators.sidebar.collectionChevron(collectionName);
+    const isExpanded = () => chevron.evaluate((el: HTMLElement) => el.classList.contains('rotate-90'));
+    const wasExpanded = await isExpanded();
     await locators.sidebar.collection(collectionName).click();
+    if (wasExpanded && !(await isExpanded())) {
+      await locators.sidebar.collection(collectionName).click();
+    }
     await expect(locators.sidebar.itemsIn(collectionName, anyItemName)).toBeVisible();
     await openRunnerTab(page, collectionName);
   });

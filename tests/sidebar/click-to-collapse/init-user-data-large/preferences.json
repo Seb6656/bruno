@@ -1,0 +1,8 @@
+{
+  "preferences": {
+    "display": {
+      "largeCollectionRows": true
+    }
+  },
+  "lastOpenedCollections": ["{{collectionPath}}", "{{secondCollectionPath}}"]
+}

@@ -25,7 +25,7 @@ const resolveRowObject = ({ row, itemsByUid, collectionsByUid, ghostsByPath }) =
 };
 
 const renderRow = (props) => {
-  const { row, isFirst, searchText, openBulkMenu, collectionsByUid, isCollectionMultiDragDisabled, isItemMultiDragDisabled, multiDragCollections, multiDragItems } = props;
+  const { row, isFirst, searchText, searchCollapsedUids, onSetSearchCollapsed, openBulkMenu, collectionsByUid, isCollectionMultiDragDisabled, isItemMultiDragDisabled, multiDragCollections, multiDragItems } = props;
   const resolved = resolveRowObject(props);
 
   switch (row.kind) {
@@ -35,6 +35,9 @@ const renderRow = (props) => {
         <CollectionRow
           collection={resolved}
           searchText={searchText}
+          searchCollapsedUids={searchCollapsedUids}
+          onSetSearchCollapsed={onSetSearchCollapsed}
+          isCollapsed={row.isCollapsed}
           openBulkMenu={openBulkMenu}
           isCollectionMultiDragDisabled={isCollectionMultiDragDisabled}
           multiDragCollections={multiDragCollections}
@@ -53,6 +56,9 @@ const renderRow = (props) => {
           collectionUid={row.collectionUid}
           collectionPathname={row.collectionPathname}
           searchText={searchText}
+          searchCollapsedUids={searchCollapsedUids}
+          onSetSearchCollapsed={onSetSearchCollapsed}
+          isCollapsed={row.isCollapsed}
           openBulkMenu={openBulkMenu}
           isItemMultiDragDisabled={isItemMultiDragDisabled}
           multiDragCollections={multiDragCollections}
@@ -124,8 +130,11 @@ const areEqual = (prev, next) => {
     && a.parentName === b.parentName
     && a.collectionPathname === b.collectionPathname
     && a.exampleIndex === b.exampleIndex
+    && a.isCollapsed === b.isCollapsed
     && prev.isFirst === next.isFirst
     && prev.searchText === next.searchText
+    && prev.searchCollapsedUids === next.searchCollapsedUids
+    && prev.onSetSearchCollapsed === next.onSetSearchCollapsed
     && prev.isCollectionMultiDragDisabled === next.isCollectionMultiDragDisabled
     && prev.isItemMultiDragDisabled === next.isItemMultiDragDisabled
     && prev.multiDragCollections === next.multiDragCollections

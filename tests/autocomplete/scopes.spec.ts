@@ -3,6 +3,7 @@ import {
   closeAllCollections,
   createCollection,
   createFolder,
+  expandFolder,
   createRequest,
   openFolderRequest,
   selectRequestPaneTab,
@@ -61,7 +62,7 @@ test.describe('Variable autocomplete — scopes and shadowing', () => {
 
     await createCollection(page, COLLECTION_NAME, await createTmpDir());
     await createFolder(page, FOLDER_NAME, COLLECTION_NAME);
-    await buildCommonLocators(page).sidebar.folder(FOLDER_NAME).dblclick(); // expand so items render
+    await expandFolder(page, FOLDER_NAME); // expand so items render
     await createRequest(page, REQUEST_NAME, FOLDER_NAME, { inFolder: true, url: 'https://example.com/api' });
 
     await test.step('collection scope wins when it is the only one defining the name', async () => {
@@ -135,7 +136,7 @@ test.describe('Variable autocomplete — scopes and shadowing', () => {
 
     await createCollection(page, COLLECTION_NAME, await createTmpDir());
     await createFolder(page, FOLDER_NAME, COLLECTION_NAME);
-    await buildCommonLocators(page).sidebar.folder(FOLDER_NAME).dblclick(); // expand so items render
+    await expandFolder(page, FOLDER_NAME); // expand so items render
     await createRequest(page, REQUEST_NAME, FOLDER_NAME, { inFolder: true, url: 'https://example.com/api' });
 
     await test.step('define one uniquely-named variable per scope', async () => {

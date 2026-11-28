@@ -28,6 +28,7 @@ export const buildSidebarLocators = (page: Page) => {
       cancelButton: () => inlineCollectionCreatorRoot().getByTestId('inline-collection-cancel-btn')
     },
     collectionsContainer: () => page.getByTestId('collections'),
+    selectedRows: () => page.getByTestId('collections').locator('[data-selected="true"]'),
     collectionsScroller: () => page.getByTestId('sidebar-collections-scroller'),
     collection: (name?: string) => name ? page.locator('#sidebar-collection-name').filter({ hasText: name }) : page.locator('#sidebar-collection-name'),
     collectionExact: (name: string) => page.locator('#sidebar-collection-name').and(page.getByTitle(name, { exact: true })),
@@ -93,6 +94,12 @@ export const buildSidebarLocators = (page: Page) => {
     dragHandle: () => page.getByTestId('sidebar-drag-handle'),
     toggleSidebarButton: () => page.getByTestId('toggle-sidebar-button'),
     sidebarContainer: () => page.getByTestId('sidebar'),
+    folderChevron: (folderName: string) => itemRow(folderName).getByTestId('folder-chevron'),
+    /** The bold `<strong>` the sidebar search wraps around the matched part of a collection's name */
+    collectionSearchMatch: (name: string) => collectionRow(name).getByTestId('sidebar-search-match'),
+    /** Same, for a folder or request row */
+    itemSearchMatch: (name: string) => itemRow(name).getByTestId('sidebar-search-match'),
+    collapseAllButton: () => page.getByTestId('collections-header-collapse-all'),
     searchToggle: () => page.getByTestId('sidebar-search-toggle'),
     searchInput: () => page.getByTestId('sidebar-search-input'),
     searchClear: () => page.getByTestId('sidebar-search-clear-icon'),

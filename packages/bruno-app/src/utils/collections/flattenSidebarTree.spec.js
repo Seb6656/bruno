@@ -287,4 +287,38 @@ describe('row index maps', () => {
     const { rows, rowIndexByItemUid } = flattenSidebarTree([loaded(c)]);
     expect(rows[rowIndexByItemUid.get('ex1')].kind).toBe('example');
   });
+
+  describe('search-time collapse', () => {
+    const tree = () => collection('Billing', [
+      folder('Refunds', [request('refund-a', { seq: 1 })], { uid: 'f-ref' }),
+      request('refund-b', { seq: 1 })
+    ], { uid: 'c-bill' });
+
+    it('hides the children of a collection collapsed during a search and flags the row', () => {
+      const rows = flatten([loaded(tree())], { searchText: 'refund', searchCollapsedUids: new Set(['c-bill']) });
+      expect(kinds(rows)).toEqual(['collection']);
+      expect(rows[0].isCollapsed).toBe(true);
+    });
+
+    it('hides the children of a folder collapsed during a search', () => {
+      const rows = flatten([loaded(tree())], { searchText: 'refund', searchCollapsedUids: new Set(['f-ref']) });
+      expect(names(rows)).toEqual(['Billing', 'Refunds', 'refund-b']);
+      expect(rows.find((r) => r.kind === 'folder').isCollapsed).toBe(true);
+    });
+
+    it('still forces matches open when nothing was collapsed', () => {
+      const c = collection('Billing', [folder('Refunds', [request('refund-a')], { collapsed: true })], { collapsed: true });
+      const rows = flatten([loaded(c)], { searchText: 'refund' });
+      expect(kinds(rows)).toEqual(['collection', 'folder', 'request']);
+      expect(rows.map((r) => r.isCollapsed)).toEqual([false, false, undefined]);
+    });
+
+    it('ignores the set without a search and reports the saved collapsed state', () => {
+      const c = collection('C', [folder('f1', [request('r1')], { uid: 'f1', collapsed: true })]);
+      const rows = flatten([loaded(c)], { searchCollapsedUids: new Set(['f1']) });
+      expect(kinds(rows)).toEqual(['collection', 'folder']);
+      expect(rows[1].isCollapsed).toBe(true);
+      expect(rows[0].isCollapsed).toBe(false);
+    });
+  });
 });
