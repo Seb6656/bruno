@@ -194,3 +194,22 @@ describe('CollectionRow click to collapse', () => {
     expect(types(actions)).toEqual(['collections/toggleCollection']);
   });
 });
+
+describe('CollectionRow click bursts', () => {
+  const burst = (target, count) => {
+    for (let detail = 1; detail <= count; detail++) fireEvent.click(target, { detail });
+  };
+
+  it.each([2, 3])('keeps toggling on click %i when the burst began on a focused row', (count) => {
+    const { actions } = renderRow({ collection: makeCollection({ collapsed: false }), activeTabUid: 'c1' });
+    burst(screen.getByText('My API'), count);
+    expect(types(actions)).toEqual(Array(count).fill('collections/toggleCollection'));
+    expect(types(actions)).not.toContain('tabs/addTab');
+  });
+
+  it('ignores click 2 when the burst began on an unfocused row', () => {
+    const { actions } = renderRow({ collection: makeCollection({ collapsed: false }) });
+    burst(screen.getByText('My API'), 2);
+    expect(types(actions)).toEqual(['tabs/addTab']);
+  });
+});

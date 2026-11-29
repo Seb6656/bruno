@@ -139,6 +139,94 @@ test.describe('Click a selected row to collapse it', () => {
     }
   });
 
+  test('collection: rapid repeat clicks on a selected row keep toggling it', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+    const chevron = sidebar.collectionChevron(INVOICING);
+
+    try {
+      await test.step('Open and select the collection', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.request('alpha-health')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('A triple-click on the selected, expanded row ends collapsed', async () => {
+        await sidebar.collection(INVOICING).click({ clickCount: 3 });
+        await expectCollapsed(chevron);
+        await expect(sidebar.request('alpha-health')).toHaveCount(0);
+        await expect(tabs.activeRequestTab()).toContainText('Collection');
+      });
+
+      await test.step('A triple-click from there ends expanded', async () => {
+        await sidebar.collection(INVOICING).click({ clickCount: 3 });
+        await expectExpanded(chevron);
+        await expect(sidebar.request('alpha-health')).toBeVisible();
+      });
+
+      await test.step('A quadruple-click ends where it started', async () => {
+        await sidebar.collection(INVOICING).click({ clickCount: 4 });
+        await expectExpanded(chevron);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('folder: rapid repeat clicks on a selected row keep toggling it', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+    const chevron = sidebar.folderChevron('invoices');
+
+    try {
+      await test.step('Open the collection and select the expanded folder', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.folder('invoices')).toBeVisible({ timeout: 15000 });
+        await sidebar.folder('invoices').click();
+        await expect(sidebar.request('invoice-create')).toBeVisible();
+      });
+
+      await test.step('A triple-click ends collapsed; a double-click leaves it collapsed; a single click expands', async () => {
+        await sidebar.folder('invoices').click({ clickCount: 3 });
+        await expectCollapsed(chevron);
+        await expect(sidebar.request('invoice-create')).toHaveCount(0);
+        await expect(tabs.activeRequestTab()).toContainText('invoices');
+
+        // Two clicks toggle twice, so a double-click leaves a collapsed folder collapsed.
+        await sidebar.folder('invoices').click({ clickCount: 2 });
+        await expectCollapsed(chevron);
+        await expect(sidebar.request('invoice-create')).toHaveCount(0);
+
+        await sidebar.folder('invoices').click();
+        await expectExpanded(chevron);
+        await expect(sidebar.request('invoice-create')).toBeVisible();
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('a double-click on an unselected, collapsed collection expands it and makes its tab permanent', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Select Invoicing so Beta is neither selected nor loaded', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.request('alpha-health')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('Double-click Beta', async () => {
+        await sidebar.collection(BETA).dblclick();
+        await expect(sidebar.request('beta-ping')).toBeVisible({ timeout: 15000 });
+        await expectExpanded(sidebar.collectionChevron(BETA));
+        await expect(tabs.activeRequestTab()).toContainText('Collection');
+        await expect(tabs.activeRequestTabContainer()).not.toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
   test('large collection rows: a second name click collapses too', async ({ launchElectronApp, createTmpDir }) => {
     const { app, locators } = await launch(launchElectronApp, createTmpDir, 'init-user-data-large');
     const { sidebar, tabs } = locators;

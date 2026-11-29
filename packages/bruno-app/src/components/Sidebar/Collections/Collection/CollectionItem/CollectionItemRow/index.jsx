@@ -119,6 +119,7 @@ const CollectionItemRow = ({
 
   // We use a single ref for drag and drop.
   const ref = useRef(null);
+  const burstStartedOnSelected = useRef(false);
   const menuDropdownRef = useRef(null);
 
   const [renameItemModalOpen, setRenameItemModalOpen] = useState(false);
@@ -339,7 +340,12 @@ const CollectionItemRow = ({
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event && event.detail != 1) return;
+    if (event && event.detail !== 1) {
+      if (event.detail > 1 && burstStartedOnSelected.current && isItemAFolder(item)) setFolderCollapsed(!itemIsCollapsed);
+      return;
+    }
+    // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
+    burstStartedOnSelected.current = isTabForItemActive;
     const isRequest = isItemARequest(item);
     const isApp = item.type === 'app';
     if (isRequest || isApp) {

@@ -87,6 +87,7 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
     [isLargeRow, isFullyLoaded, collection.items]
   );
   const collectionRef = useRef(null);
+  const burstStartedOnSelected = useRef(false);
 
   const selectIsCollectionFocused = useMemo(() => isTabForItemActive({ itemUid: collection.uid }), [collection.uid]);
   const isCollectionFocused = useSelector(selectIsCollectionFocused);
@@ -165,7 +166,13 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event.detail != 1) return;
+    if (event.detail === 1) {
+      // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
+      burstStartedOnSelected.current = isCollectionFocused;
+    } else {
+      if (event.detail > 1 && burstStartedOnSelected.current) setCollapsed(!collectionIsCollapsed);
+      return;
+    }
 
     // Check if the click came from the chevron icon
     const isChevronClick = event.target.closest('svg')?.classList.contains('chevron-icon');

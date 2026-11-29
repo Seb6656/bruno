@@ -128,3 +128,21 @@ describe('CollectionItemRow folder click to collapse', () => {
     expect(types(actions)).toEqual(['collections/toggleCollectionItem']);
   });
 });
+
+describe('CollectionItemRow folder click bursts', () => {
+  const burst = (target, count) => {
+    for (let detail = 1; detail <= count; detail++) fireEvent.click(target, { detail });
+  };
+
+  it.each([2, 3])('keeps toggling on click %i when the burst began on a focused folder', (count) => {
+    const { actions } = renderRow({ focused: true });
+    burst(screen.getByText('Billing'), count);
+    expect(types(actions)).toEqual(Array(count).fill('collections/toggleCollectionItem'));
+  });
+
+  it('ignores click 2 when the burst began on an unfocused folder', () => {
+    const { actions } = renderRow({ focused: false });
+    burst(screen.getByText('Billing'), 2);
+    expect(types(actions)).toEqual(['tabs/addTab']);
+  });
+});
