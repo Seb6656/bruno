@@ -39,7 +39,6 @@ test.describe('Migrate collection from bru to yml format', () => {
 
     await test.step('Open collection and open a request as a permanent tab', async () => {
       await openCollection(page, 'migration-test');
-      await loc.sidebar.collection('migration-test').click();
       await loc.sidebar.request('ping').dblclick();
       await expect(loc.tabs.requestTab('ping')).toBeVisible();
     });

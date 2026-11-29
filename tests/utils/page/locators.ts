@@ -107,6 +107,8 @@ export const buildCommonLocators = (page: Page) => ({
     collectionSettingsTab: () =>
       page.locator('.request-tab').filter({ has: page.locator('.tab-label', { hasText: 'Collection' }) }),
     activeRequestTab: () => page.locator('.request-tab.active'),
+    /** Italic while the tab is still a preview (not yet made permanent) */
+    activeRequestTabContainer: () => page.locator('.request-tab.active .tab-container'),
     activeRequestTabLabel: () => page.locator('.request-tab.active').getByTestId('request-tab-label'),
     // The request tab's right-click menu; `key` is the menu item id (e.g. 'clone-request').
     requestTabMenuItem: (key: string) => page.getByTestId(`menu-dropdown-${key}`),

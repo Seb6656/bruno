@@ -35,6 +35,12 @@ export const selectActiveWorkspace = (state) => {
   return workspaces?.find((w) => w.uid === activeWorkspaceUid);
 };
 
+// The workspace the sidebar list is built from: the active one, falling back to the default workspace.
+export const selectSidebarWorkspace = (state) => {
+  const { workspaces, activeWorkspaceUid } = state.workspaces;
+  return workspaces?.find((w) => w.uid === activeWorkspaceUid) || workspaces?.find((w) => w.type === 'default');
+};
+
 const selectGlobalEnvironments = (state) => state.globalEnvironments.globalEnvironments;
 const selectActiveGlobalEnvironmentUid = (state) => state.globalEnvironments.activeGlobalEnvironmentUid;
 

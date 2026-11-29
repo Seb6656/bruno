@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { ThemeProvider } from 'styled-components';
 import { configureStore } from '@reduxjs/toolkit';
@@ -37,24 +37,47 @@ const makeCollection = (overrides = {}) => ({
   ...overrides
 });
 
-const renderRow = ({ preferences = {}, collection = makeCollection(), isFirst = false, searchText = '' } = {}) => {
+const renderRow = ({
+  preferences = {},
+  collection = makeCollection(),
+  isFirst = false,
+  searchText = '',
+  activeTabUid = null,
+  isCollapsed,
+  onSetSearchCollapsed
+} = {}) => {
+  const actions = [];
+  const recorder = () => (next) => (action) => {
+    actions.push(action);
+    return next(action);
+  };
   const store = configureStore({
     reducer: {
       app: (state = { preferences, clipboard: { hasCopiedItems: false } }) => state,
       collections: (state = { selectedSidebarUids: [], collectionSortOrder: 'default', collections: [] }) => state,
       workspaces: (state = { workspaces: [], activeWorkspaceUid: null }) => state,
-      tabs: (state = { tabs: [], activeTabUid: null }) => state
+      tabs: (state = { tabs: activeTabUid ? [{ uid: activeTabUid, collectionUid: activeTabUid, type: 'collection-settings' }] : [], activeTabUid }) => state
     },
-    middleware: (getDefault) => getDefault({ serializableCheck: false, immutableCheck: false })
+    middleware: (getDefault) => getDefault({ serializableCheck: false, immutableCheck: false }).concat(recorder)
   });
-  return render(
+  const utils = render(
     <Provider store={store}>
       <ThemeProvider theme={themes.light}>
-        <CollectionRow collection={collection} searchText={searchText} isFirst={isFirst} />
+        <CollectionRow
+          collection={collection}
+          searchText={searchText}
+          isFirst={isFirst}
+          isCollapsed={isCollapsed}
+          onSetSearchCollapsed={onSetSearchCollapsed}
+        />
       </ThemeProvider>
     </Provider>
   );
+  return { ...utils, actions };
 };
+
+const clickName = (target) => fireEvent.click(target, { detail: 1 });
+const types = (actions) => actions.map((a) => a.type);
 
 describe('CollectionRow large rows', () => {
   it('renders no subtitle, large class or divider when the preference is off', () => {
@@ -107,5 +130,86 @@ describe('CollectionRow search highlight', () => {
   it('renders no bold without a match', () => {
     renderRow({ searchText: 'zzz' });
     expect(screen.queryByTestId('sidebar-search-match')).not.toBeInTheDocument();
+  });
+});
+
+describe('CollectionRow click to collapse', () => {
+  const expanded = () => makeCollection({ collapsed: false });
+
+  it('collapses a focused, expanded collection without opening a tab', () => {
+    const { actions } = renderRow({ collection: expanded(), activeTabUid: 'c1' });
+    clickName(screen.getByText('My API'));
+    expect(types(actions)).toEqual(['collections/toggleCollection']);
+    expect(actions[0].payload).toBe('c1');
+  });
+
+  it('collapses when the bold search match inside the name is clicked', () => {
+    const onSet = jest.fn();
+    const { actions } = renderRow({ collection: expanded(), activeTabUid: 'c1', searchText: 'api', isCollapsed: false, onSetSearchCollapsed: onSet });
+    clickName(screen.getByTestId('sidebar-search-match'));
+    expect(onSet).toHaveBeenCalledWith('c1', true);
+    expect(types(actions)).not.toContain('tabs/addTab');
+  });
+
+  it('collapses via the saved state when there is no search', () => {
+    const { actions } = renderRow({ collection: expanded(), activeTabUid: 'c1', searchText: '' });
+    clickName(screen.getByText('My API'));
+    expect(types(actions)).toEqual(['collections/toggleCollection']);
+  });
+
+  it('only opens the settings tab when the expanded collection is not focused', () => {
+    const { actions } = renderRow({ collection: expanded() });
+    clickName(screen.getByText('My API'));
+    expect(types(actions)).toEqual(['tabs/addTab']);
+  });
+
+  it('expands and selects a collapsed collection', () => {
+    const { actions } = renderRow({
+      collection: makeCollection({ collapsed: true, securityConfig: { jsSandboxMode: 'safe' } }),
+      activeTabUid: 'c1'
+    });
+    clickName(screen.getByText('My API'));
+    expect(types(actions)).toEqual(['collections/toggleCollection', 'tabs/addTab']);
+  });
+
+  it('treats a search-collapsed row as collapsed: click expands it via the search set', () => {
+    const onSet = jest.fn();
+    const { actions } = renderRow({ collection: expanded(), activeTabUid: 'c1', searchText: 'api', isCollapsed: true, onSetSearchCollapsed: onSet });
+    clickName(screen.getByTitle('My API'));
+    expect(onSet).toHaveBeenCalledWith('c1', false);
+    expect(types(actions)).toEqual(['tabs/addTab']);
+  });
+
+  it('chevron under search toggles the search set, not the saved state', () => {
+    const onSet = jest.fn();
+    const { actions } = renderRow({ collection: expanded(), searchText: 'api', isCollapsed: false, onSetSearchCollapsed: onSet });
+    fireEvent.click(screen.getByTestId('collection-chevron'), { detail: 1 });
+    expect(onSet).toHaveBeenCalledWith('c1', true);
+    expect(types(actions)).not.toContain('collections/toggleCollection');
+  });
+
+  it('chevron outside search still toggles the saved state', () => {
+    const { actions } = renderRow({ collection: expanded() });
+    fireEvent.click(screen.getByTestId('collection-chevron'), { detail: 1 });
+    expect(types(actions)).toEqual(['collections/toggleCollection']);
+  });
+});
+
+describe('CollectionRow click bursts', () => {
+  const burst = (target, count) => {
+    for (let detail = 1; detail <= count; detail++) fireEvent.click(target, { detail });
+  };
+
+  it.each([2, 3])('keeps toggling on click %i when the burst began on a focused row', (count) => {
+    const { actions } = renderRow({ collection: makeCollection({ collapsed: false }), activeTabUid: 'c1' });
+    burst(screen.getByText('My API'), count);
+    expect(types(actions)).toEqual(Array(count).fill('collections/toggleCollection'));
+    expect(types(actions)).not.toContain('tabs/addTab');
+  });
+
+  it('ignores click 2 when the burst began on an unfocused row', () => {
+    const { actions } = renderRow({ collection: makeCollection({ collapsed: false }) });
+    burst(screen.getByText('My API'), 2);
+    expect(types(actions)).toEqual(['tabs/addTab']);
   });
 });

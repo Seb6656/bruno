@@ -80,6 +80,9 @@ const CollectionItemRow = ({
   collectionUid,
   collectionPathname,
   searchText,
+  searchCollapsedUids,
+  onSetSearchCollapsed,
+  isCollapsed,
   openBulkMenu,
   children,
   isItemMultiDragDisabled,
@@ -103,7 +106,7 @@ const CollectionItemRow = ({
   const selectedSidebarUids = useSelector((state) => state.collections.selectedSidebarUids);
   const isSelected = selectedSidebarUids.includes(item.uid);
   const isMultiSelected = isSelected && selectedSidebarUids.length > 1;
-  const handleSelectionClick = useSidebarSelectionClick({ uid: item.uid, searchText });
+  const handleSelectionClick = useSidebarSelectionClick({ uid: item.uid, searchText, searchCollapsedUids });
   const workspaces = useSelector((state) => state.workspaces.workspaces);
   const activeWorkspaceUid = useSelector((state) => state.workspaces.activeWorkspaceUid);
   const activeWorkspace = workspaces?.find((w) => w.uid === activeWorkspaceUid);
@@ -116,6 +119,7 @@ const CollectionItemRow = ({
 
   // We use a single ref for drag and drop.
   const ref = useRef(null);
+  const burstStartedOnSelected = useRef(false);
   const menuDropdownRef = useRef(null);
 
   const [renameItemModalOpen, setRenameItemModalOpen] = useState(false);
@@ -131,8 +135,19 @@ const CollectionItemRow = ({
   const examplesExpanded = !isCollectionItemCollapsed(item);
   const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
   const hasSearchText = searchText && searchText?.trim()?.length;
-  const itemIsCollapsed = hasSearchText ? false : isCollectionItemCollapsed(item);
   const isFolder = isItemAFolder(item);
+  // Folders: search forces matches open, but the user can fold them via the temporary search set.
+  const itemIsCollapsed = Boolean(
+    (isFolder ? isCollapsed : undefined) ?? (hasSearchText ? false : isCollectionItemCollapsed(item))
+  );
+
+  const setFolderCollapsed = (collapsed) => {
+    if (hasSearchText) {
+      onSetSearchCollapsed?.(item.uid, collapsed);
+    } else if (collapsed !== Boolean(item.collapsed)) {
+      dispatch(toggleCollectionItem({ itemUid: item.uid, collectionUid }));
+    }
+  };
   const invalidItemCount = useMemo(() => (isFolder ? countInvalidItems(item.items) : 0), [isFolder, item.items]);
 
   const isCloneable = isFolder || isItemARequest(item) || item.type === 'app';
@@ -248,7 +263,8 @@ const CollectionItemRow = ({
         workspaces,
         activeWorkspace,
         collectionSortOrder,
-        searchText
+        searchText,
+        searchCollapsedUids
       });
 
       // Filter out items that can't be dropped on this target
@@ -324,7 +340,12 @@ const CollectionItemRow = ({
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event && event.detail != 1) return;
+    if (event && event.detail !== 1) {
+      if (event.detail > 1 && burstStartedOnSelected.current && isItemAFolder(item)) setFolderCollapsed(!itemIsCollapsed);
+      return;
+    }
+    // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
+    burstStartedOnSelected.current = isTabForItemActive;
     const isRequest = isItemARequest(item);
     const isApp = item.type === 'app';
     if (isRequest || isApp) {
@@ -346,6 +367,11 @@ const CollectionItemRow = ({
         })
       );
     } else {
+      // Clicking the name of the selected, expanded folder folds it; the settings tab stays as it is.
+      if (isTabForItemActive && !itemIsCollapsed) {
+        setFolderCollapsed(true);
+        return;
+      }
       dispatch(
         addTab({
           uid: item.uid,
@@ -354,13 +380,8 @@ const CollectionItemRow = ({
           pathname: item.pathname
         })
       );
-      if (item.collapsed) {
-        dispatch(
-          toggleCollectionItem({
-            itemUid: item.uid,
-            collectionUid: collectionUid
-          })
-        );
+      if (itemIsCollapsed) {
+        setFolderCollapsed(false);
       }
     }
   };
@@ -368,12 +389,7 @@ const CollectionItemRow = ({
   const handleFolderCollapse = (e) => {
     e.stopPropagation();
     e.preventDefault();
-    dispatch(
-      toggleCollectionItem({
-        itemUid: item.uid,
-        collectionUid: collectionUid
-      })
-    );
+    setFolderCollapsed(!itemIsCollapsed);
   };
 
   // prevent the parent's double-click handler from firing

@@ -5,6 +5,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import {
   IconArrowsSort,
   IconDotsVertical,
+  IconFoldDown,
   IconDownload,
   IconFolder,
   IconPlus,
@@ -17,10 +18,10 @@ import {
 } from '@tabler/icons';
 
 import { importCollection, importCollectionFromZip, newHttpRequest } from 'providers/ReduxStore/slices/collections/actions';
-import { sortCollections } from 'providers/ReduxStore/slices/collections/index';
+import { sortCollections, collapseAllCollections } from 'providers/ReduxStore/slices/collections/index';
 import { savePreferences, setIsCreatingCollection, setIsOpeningCollection, toggleSidebarSearch } from 'providers/ReduxStore/slices/app';
-import { flattenItems, isItemTransientRequest, getWorkspaceCollections } from 'utils/collections';
-import { selectCollections, selectCollectionSortOrder, selectActiveWorkspace } from 'src/selectors/collections';
+import { flattenItems, isItemTransientRequest, getWorkspaceCollections, buildSidebarEntries } from 'utils/collections';
+import { selectCollections, selectCollectionSortOrder, selectActiveWorkspace, selectSidebarWorkspace } from 'src/selectors/collections';
 import { sanitizeName } from 'utils/common/regex';
 import filter from 'lodash/filter';
 
@@ -38,12 +39,21 @@ import WelcomeModal from 'components/WelcomeModal';
 import Collections from 'components/Sidebar/Collections';
 import SidebarSection from 'components/Sidebar/SidebarSection';
 import { openDevtoolsAndSwitchToTerminal } from 'utils/terminal';
+import useDebounce from 'hooks/useDebounce';
 import useKeybinding from 'hooks/useKeybinding';
 import useKeybindingDisplayText from 'hooks/useKeybindingDisplayText';
+
+const isEmptyQuery = (value) => typeof value === 'string' && value.trim() === '';
 
 const CollectionsSection = () => {
   const dispatch = useDispatch();
   const showSearch = useSelector((state) => state.app.showSidebarSearch);
+  const [searchText, setSearchText] = useState('');
+  const trimmedSearchText = searchText.trim();
+  const debouncedSearchText = useDebounce(trimmedSearchText, 300, { shouldSkipDebounce: isEmptyQuery });
+  // Follows the raw text so the button greys out as soon as the user types; the tree uses the debounced value.
+  const isSearching = trimmedSearchText !== '';
+  const collapseAllLabel = isSearching ? 'Clear the search to collapse all' : 'Collapse all';
 
   const activeWorkspace = useSelector(selectActiveWorkspace);
 
@@ -96,6 +106,21 @@ const CollectionsSection = () => {
       workspaces: state.workspaces.workspaces,
       activeWorkspace
     });
+  };
+
+  // Same source and default-workspace fallback as the sidebar list; ghost rows have no collection to collapse.
+  const handleCollapseAll = () => {
+    const state = store.getState();
+    const { workspaces } = state.workspaces;
+    const collectionUids = buildSidebarEntries({
+      collections: selectCollections(state),
+      workspaces,
+      activeWorkspace: selectSidebarWorkspace(state),
+      collectionSortOrder
+    })
+      .filter((entry) => entry.kind === 'loaded')
+      .map((entry) => entry.collection.uid);
+    dispatch(collapseAllCollections({ collectionUids }));
   };
 
   const handleImportCollection = ({ rawData, type, repositoryUrl, ...rest }) => {
@@ -313,6 +338,20 @@ const CollectionsSection = () => {
         </ActionIcon>
       </MenuDropdown>
 
+      {/* Chromium shows no title tooltip on a disabled button, so while disabled the button lets the
+          pointer through and the wrapper carries the tooltip. */}
+      <span className="inline-flex" title={isSearching ? collapseAllLabel : undefined} data-testid="collections-header-collapse-all-wrapper">
+        <ActionIcon
+          onClick={handleCollapseAll}
+          disabled={isSearching}
+          label={collapseAllLabel}
+          className={isSearching ? 'pointer-events-none' : ''}
+          data-testid="collections-header-collapse-all"
+        >
+          <IconFoldDown size={14} stroke={1.5} aria-hidden="true" />
+        </ActionIcon>
+      </span>
+
       <MenuDropdown
         data-testid="collections-header-actions-menu"
         items={actionsDropdownItems}
@@ -410,6 +449,9 @@ const CollectionsSection = () => {
       >
         <Collections
           showSearch={showSearch}
+          searchText={searchText}
+          setSearchText={setSearchText}
+          debouncedSearchText={debouncedSearchText}
           isCreatingCollection={isCreatingCollection}
           onCreateClick={() => dispatch(setIsCreatingCollection(true))}
           onDismissCreate={() => dispatch(setIsCreatingCollection(false))}

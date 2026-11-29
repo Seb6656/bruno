@@ -44,6 +44,7 @@ const walkChildren = (
     collectionId,
     hasSearch,
     searchText,
+    searchCollapsedUids,
     appendRow,
     addItemToIndex
   } = collectionContext;
@@ -68,9 +69,13 @@ const walkChildren = (
 
     visibleChildCount++;
 
+    // Search forces matches open, but the user can collapse them for the duration of the query.
+    const isExpanded = hasSearch ? !searchCollapsedUids.has(folder.uid) : !folder.collapsed;
+
     appendRow({
       id: `${collectionUid}:${ancestorKey}:${folder.uid}`,
       kind: 'folder',
+      isCollapsed: !isExpanded,
       depth,
       collectionUid,
       collectionPathname,
@@ -81,9 +86,6 @@ const walkChildren = (
     });
 
     addItemToIndex(folder.uid, folder);
-
-    // Search reveals matching descendants regardless of the collapsed state.
-    const isExpanded = hasSearch || !folder.collapsed;
 
     if (!isExpanded) continue;
 
@@ -184,6 +186,7 @@ const flattenCollection = ({
   collection,
   hasSearch,
   searchText,
+  searchCollapsedUids,
   appendRow,
   addItemToIndex,
   addCollectionToIndex
@@ -199,9 +202,13 @@ const flattenCollection = ({
   // Used for readable test selectors. collectionUid remains the unique identity.
   const collectionId = collectionSlug(collection.name);
 
+  // Search forces matches open, but the user can collapse them for the duration of the query.
+  const isExpanded = hasSearch ? !searchCollapsedUids.has(collection.uid) : !collection.collapsed;
+
   appendRow({
     id: `col:${collection.uid}`,
     kind: 'collection',
+    isCollapsed: !isExpanded,
     depth: 0,
     collectionUid: collection.uid,
     collectionPathname: collection.pathname || null,
@@ -213,9 +220,6 @@ const flattenCollection = ({
 
   addCollectionToIndex(collection.uid, collection);
 
-  // Search reveals matching descendants regardless of the collapsed state.
-  const isExpanded = hasSearch || !collection.collapsed;
-
   if (!isExpanded) return;
 
   const collectionContext = {
@@ -224,6 +228,7 @@ const flattenCollection = ({
     collectionId,
     hasSearch,
     searchText,
+    searchCollapsedUids,
     appendRow,
     addItemToIndex
   };
@@ -261,7 +266,7 @@ const flattenCollection = ({
  * each row carry only structural data.
  *
  * @param {Array} sidebarEntries
- * @param {{ searchText?: string }} options
+ * @param {{ searchText?: string, searchCollapsedUids?: Set<string> }} options
  * @returns {{
  *   rows: Array<Object>,
  *   itemsByUid: Map,
@@ -269,7 +274,7 @@ const flattenCollection = ({
  * }}
  */
 export const flattenSidebarTree = (sidebarEntries = [], options = {}) => {
-  const { searchText = '' } = options;
+  const { searchText = '', searchCollapsedUids = new Set() } = options;
   const hasSearch = Boolean(searchText.trim());
 
   const rows = [];
@@ -319,6 +324,7 @@ export const flattenSidebarTree = (sidebarEntries = [], options = {}) => {
       collection: entry.collection,
       hasSearch,
       searchText,
+      searchCollapsedUids,
       appendRow,
       addItemToIndex,
       addCollectionToIndex

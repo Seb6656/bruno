@@ -62,7 +62,7 @@ import SearchHighlightedName from 'components/Sidebar/SearchHighlightedName';
 import useSidebarSelectionClick from 'hooks/useSidebarSelectionClick';
 import { startBlockedDragTracking } from 'utils/dragBlockedCursor';
 
-const CollectionRow = ({ collection, searchText, openBulkMenu, children, isCollectionMultiDragDisabled, multiDragCollections, isFirst = false }) => {
+const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearchCollapsed, isCollapsed, openBulkMenu, children, isCollectionMultiDragDisabled, multiDragCollections, isFirst = false }) => {
   const isMockServerEnabled = useBetaFeature(BETA_FEATURES.MOCK_SERVER);
   const { dropdownContainerRef } = useSidebarAccordion();
   const [showNewFolderModal, setShowNewFolderModal] = useState(false);
@@ -87,6 +87,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
     [isLargeRow, isFullyLoaded, collection.items]
   );
   const collectionRef = useRef(null);
+  const burstStartedOnSelected = useRef(false);
 
   const selectIsCollectionFocused = useMemo(() => isTabForItemActive({ itemUid: collection.uid }), [collection.uid]);
   const isCollectionFocused = useSelector(selectIsCollectionFocused);
@@ -94,7 +95,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
   const selectedSidebarUids = useSelector((state) => state.collections.selectedSidebarUids);
   const isSelected = selectedSidebarUids.includes(collection.uid);
   const isMultiSelected = isSelected && selectedSidebarUids.length > 1;
-  const handleSelectionClick = useSidebarSelectionClick({ uid: collection.uid, searchText });
+  const handleSelectionClick = useSidebarSelectionClick({ uid: collection.uid, searchText, searchCollapsedUids });
   const menuDropdownRef = useRef(null);
 
   // 'Move into Workspace' is available for collections opened from outside the current workspace.
@@ -148,7 +149,16 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
   };
 
   const hasSearchText = searchText && searchText?.trim()?.length;
-  const collectionIsCollapsed = hasSearchText ? false : collection.collapsed;
+  // While searching, matches are forced open; the user can fold them via the temporary search set.
+  const collectionIsCollapsed = Boolean(isCollapsed ?? (hasSearchText ? false : collection.collapsed));
+
+  const setCollapsed = (collapsed) => {
+    if (hasSearchText) {
+      onSetSearchCollapsed?.(collection.uid, collapsed);
+    } else if (collapsed !== Boolean(collection.collapsed)) {
+      dispatch(toggleCollection(collection.uid));
+    }
+  };
 
   const iconClassName = classnames({
     'rotate-90': !collectionIsCollapsed
@@ -156,15 +166,30 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event.detail != 1) return;
+    if (event.detail === 1) {
+      // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
+      burstStartedOnSelected.current = isCollectionFocused;
+    } else {
+      if (event.detail > 1 && burstStartedOnSelected.current) setCollapsed(!collectionIsCollapsed);
+      return;
+    }
 
     // Check if the click came from the chevron icon
     const isChevronClick = event.target.closest('svg')?.classList.contains('chevron-icon');
 
+    // Clicking the name of the selected, expanded row folds it; the settings tab stays as it is.
+    if (!isChevronClick && isCollectionFocused && !collectionIsCollapsed) {
+      setCollapsed(true);
+      return;
+    }
+
     ensureCollectionIsMounted();
 
+    if (collectionIsCollapsed) {
+      setCollapsed(false);
+    }
+
     if (collection.collapsed) {
-      dispatch(toggleCollection(collection.uid));
       // Set default jsSandboxMode to 'safe' if not present and save to disk
       if (!collection.securityConfig?.jsSandboxMode) {
         dispatch(saveCollectionSecurityConfig(collection.uid, {
@@ -192,7 +217,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
     e.stopPropagation();
     e.preventDefault();
     ensureCollectionIsMounted();
-    dispatch(toggleCollection(collection.uid));
+    setCollapsed(!collectionIsCollapsed);
   };
 
   // prevent the parent's double-click handler from firing
@@ -333,7 +358,8 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
           workspaces,
           activeWorkspace,
           collectionSortOrder,
-          searchText
+          searchText,
+          searchCollapsedUids
         });
 
         const validDraggedItems = draggedItems.filter((dragged) => dragged.uid !== collection.uid);
@@ -352,7 +378,8 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
           workspaces,
           activeWorkspace,
           collectionSortOrder,
-          searchText
+          searchText,
+          searchCollapsedUids
         });
 
         const validDraggedItems = draggedItems.filter((dragged) => dragged.uid !== collection.uid);

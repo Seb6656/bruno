@@ -2202,9 +2202,10 @@ export const buildSidebarEntries = ({ collections = [], workspaces = [], activeW
  * @param {Object} options
  * @param {Array} options.sidebarEntries
  * @param {string} options.searchText
+ * @param {Set<string>} [options.searchCollapsedUids] - uids the user collapsed during the current search
  * @returns {string[]}
  */
-export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText = '' }) => {
+export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText = '', searchCollapsedUids = new Set() }) => {
   const hasSearchText = Boolean(searchText && searchText.trim().length);
   const uids = [];
 
@@ -2217,7 +2218,7 @@ export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText =
       const folderMatch = hasSearchText ? getSidebarSearchMatch(folder, searchText, ancestorMatched) : null;
       if (folderMatch && !folderMatch.isVisible) return;
       uids.push(folder.uid);
-      if (hasSearchText || !folder.collapsed) {
+      if (hasSearchText ? !searchCollapsedUids.has(folder.uid) : !folder.collapsed) {
         visitItems(folder.items, Boolean(folderMatch?.showAll));
       }
     });
@@ -2243,7 +2244,7 @@ export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText =
     const collectionMatch = hasSearchText ? getSidebarSearchMatch(collection, searchText) : null;
     if (collectionMatch && !collectionMatch.isVisible) return;
     uids.push(collection.uid);
-    if (hasSearchText || !collection.collapsed) {
+    if (hasSearchText ? !searchCollapsedUids.has(collection.uid) : !collection.collapsed) {
       visitItems(collection.items, Boolean(collectionMatch?.showAll));
     }
   });
@@ -2726,6 +2727,7 @@ export const getOtherCollections = (allCollections, uids) => {
  * @param {Object} activeWorkspace - The active workspace
  * @param {string} collectionSortOrder - The collection sort order
  * @param {string} searchText - The search text
+ * @param {Set<string>} [searchCollapsedUids] - uids collapsed during the current search
  * @returns {Array} Array of sorted dragged items
  */
 export const getSortedDraggedItems = ({
@@ -2734,7 +2736,8 @@ export const getSortedDraggedItems = ({
   workspaces,
   activeWorkspace,
   collectionSortOrder,
-  searchText
+  searchText,
+  searchCollapsedUids
 }) => {
   let draggedItems = [];
   if (draggedItem.multiSelectedItems && draggedItem.multiSelectedItems.length > 0) {
@@ -2754,7 +2757,7 @@ export const getSortedDraggedItems = ({
     collectionSortOrder
   });
 
-  const visibleUids = getVisibleSidebarUidsInOrder({ sidebarEntries, searchText });
+  const visibleUids = getVisibleSidebarUidsInOrder({ sidebarEntries, searchText, searchCollapsedUids });
   const visibleUidsIndex = new Map(visibleUids.map((uid, idx) => [uid, idx]));
 
   draggedItems.sort((a, b) => {
