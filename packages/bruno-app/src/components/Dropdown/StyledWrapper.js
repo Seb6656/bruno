@@ -19,6 +19,7 @@ const Wrapper = styled.div`
   overflow-y: auto;
   max-width: unset !important;
   padding: ${(props) => (props.noPadding ? '0' : '0.25rem')};
+  -webkit-app-region: no-drag; /* clickable over the title bar's drag area (same as Modal) */
 
   [role="menu"] {
     outline: none;

@@ -2,6 +2,8 @@ import styled from 'styled-components';
 import { rgba } from 'polished';
 
 const StyledWrapper = styled.div`
+  -webkit-app-region: no-drag;
+
   /* Main container */
   .theme-menu {
     display: flex;

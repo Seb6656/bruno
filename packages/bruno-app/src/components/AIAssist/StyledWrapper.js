@@ -40,6 +40,7 @@ export const PopupWrapper = styled.div`
   border: 1px solid ${(props) => props.theme.input.border};
   border-radius: ${(props) => props.theme.border.radius.md};
   overflow: hidden;
+  -webkit-app-region: no-drag;
 
   .popup-header {
     display: flex;

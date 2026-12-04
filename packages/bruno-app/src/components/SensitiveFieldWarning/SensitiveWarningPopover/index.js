@@ -243,7 +243,7 @@ const SensitiveWarningPopover = ({
         onClickOutside={() => {
           if (!secretFormState) close();
         }}
-        render={(attrs) => <div ref={popoverRef} {...attrs}>{popoverContent}</div>}
+        render={(attrs) => <div ref={popoverRef} style={{ WebkitAppRegion: 'no-drag' }} {...attrs}>{popoverContent}</div>}
       >
         <button type="button" className="mr-[4px] flex items-center" data-testid={`sensitive-field-warning-${fieldName}`}>
           <IconAlertTriangle className="tooltip-icon cursor-pointer" size={16} />
