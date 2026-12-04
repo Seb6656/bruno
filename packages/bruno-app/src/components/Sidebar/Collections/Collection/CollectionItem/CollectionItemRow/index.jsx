@@ -119,7 +119,6 @@ const CollectionItemRow = ({
 
   // We use a single ref for drag and drop.
   const ref = useRef(null);
-  const burstStartedOnSelected = useRef(false);
   const menuDropdownRef = useRef(null);
 
   const [renameItemModalOpen, setRenameItemModalOpen] = useState(false);
@@ -340,12 +339,9 @@ const CollectionItemRow = ({
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event && event.detail !== 1) {
-      if (event.detail > 1 && burstStartedOnSelected.current && isItemAFolder(item)) setFolderCollapsed(!itemIsCollapsed);
-      return;
-    }
-    // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
-    burstStartedOnSelected.current = isTabForItemActive;
+    // Keyboard-activated clicks (detail 0) are ignored.
+    // Requests, apps and examples ignore repeat clicks (a double-click pins them); folders toggle on every click.
+    if (event && (event.detail === 0 || (event.detail > 1 && !isItemAFolder(item)))) return;
     const isRequest = isItemARequest(item);
     const isApp = item.type === 'app';
     if (isRequest || isApp) {
@@ -390,12 +386,6 @@ const CollectionItemRow = ({
     e.stopPropagation();
     e.preventDefault();
     setFolderCollapsed(!itemIsCollapsed);
-  };
-
-  // prevent the parent's double-click handler from firing
-  const handleFolderDoubleClick = (e) => {
-    e.stopPropagation();
-    e.preventDefault();
   };
 
   const handleExamplesCollapse = (e) => {
@@ -589,6 +579,7 @@ const CollectionItemRow = ({
   });
 
   const handleDoubleClick = (event) => {
+    if (isItemAFolder(item)) return;
     dispatch(makeTabPermanent({ uid: tabUidForItem || item.uid }));
   };
 
@@ -795,7 +786,6 @@ const CollectionItemRow = ({
                   className={iconClassName}
                   style={{ color: 'rgb(160 160 160)' }}
                   onClick={handleFolderCollapse}
-                  onDoubleClick={handleFolderDoubleClick}
                   data-testid="folder-chevron"
                 />
               </ActionIcon>

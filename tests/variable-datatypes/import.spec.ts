@@ -98,7 +98,7 @@ const openVarsForTable = async (page: Page, tableId: string) => {
       await collectionRow.click();
       await expect(folderRow).toBeVisible();
     }
-    await folderRow.dblclick();
+    await folderRow.click();
     await locators.paneTabs.folderSettingsTab('vars').click();
     return;
   }

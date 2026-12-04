@@ -162,7 +162,7 @@ test.describe('Naming collisions - rename request', () => {
 
     await createCollection(page, 'Rename In Folder', testDir, 'bru');
     await createFolder(page, 'Auth', 'Rename In Folder');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'signin', 'Auth', { inFolder: true });
     await createRequest(page, 'login', 'Auth', { inFolder: true });
     await renameItemTo(page, 'login', 'signin');

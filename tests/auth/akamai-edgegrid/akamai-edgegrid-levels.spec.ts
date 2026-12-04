@@ -123,7 +123,7 @@ test.describe('Akamai EdgeGrid Authentication - collection, folder & inherit', (
     await createCollection(page, 'edgegrid-collection', await createTmpDir());
     await createFolder(page, 'folder-1', 'edgegrid-collection', true);
 
-    await page.locator('.collection-item-name').filter({ hasText: 'folder-1' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'folder-1' }).click();
     await page.locator('.tab.auth').click();
     await selectAuthMode(page, 'Akamai EdgeGrid');
 

@@ -86,7 +86,7 @@ const openFolderSettings = async (page: Page, collectionName: string) => {
     await expect(folderRow).toBeVisible();
   }
 
-  await folderRow.dblclick();
+  await folderRow.click();
   await expect(page.locator('.request-tab .tab-label').filter({ hasText: 'folder' })).toBeVisible();
 };
 

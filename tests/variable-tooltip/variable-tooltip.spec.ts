@@ -508,7 +508,7 @@ test.describe('Variable Tooltip', () => {
       await expect(table('request-vars-req').container()).toBeVisible();
       await expect(table('request-vars-req').rowByName('folderVar')).toHaveCount(0);
 
-      await sidebar.folder(folderName).dblclick();
+      await sidebar.folder(folderName).click();
       await paneTabs.folderSettingsTab('vars').click();
       await expect(table('folder-vars-req').rowByName('folderVar')).toBeVisible();
     });
@@ -1034,7 +1034,7 @@ test.describe('Variable Tooltip', () => {
       await createFolder(page, folderName, collectionName);
 
       // Open Folder Settings > Vars tab.
-      await sidebar.folder(folderName).dblclick();
+      await sidebar.folder(folderName).click();
       await paneTabs.folderSettingsTab('vars').click();
 
       // Add the variable row and type its value.
@@ -1097,7 +1097,7 @@ test.describe('Variable Tooltip', () => {
       await createCollection(page, collectionName, await createTmpDir('go-to-definition-folder-collection'));
       await createFolder(page, folderName, collectionName);
 
-      await sidebar.folder(folderName).dblclick();
+      await sidebar.folder(folderName).click();
       await paneTabs.folderSettingsTab('vars').click();
 
       const folderVarsTable = table('folder-vars-req');

@@ -129,20 +129,53 @@ describe('CollectionItemRow folder click to collapse', () => {
   });
 });
 
-describe('CollectionItemRow folder click bursts', () => {
+describe('CollectionItemRow every click toggles', () => {
   const burst = (target, count) => {
     for (let detail = 1; detail <= count; detail++) fireEvent.click(target, { detail });
   };
+  const makeRequest = () => ({ uid: 'r1', name: 'Get user', type: 'http-request', pathname: '/tmp/my-api/r1.bru', request: { url: '', method: 'GET' } });
 
-  it.each([2, 3])('keeps toggling on click %i when the burst began on a focused folder', (count) => {
+  it.each([2, 3])('click %i on an unselected collapsed folder still runs the normal path', (count) => {
+    const { actions } = renderRow({ item: makeFolder({ collapsed: true }), focused: false });
+    burst(screen.getByText('Billing'), count);
+    expect(types(actions)).toEqual(Array(count).fill(['tabs/addTab', 'collections/toggleCollectionItem']).flat());
+  });
+
+  it.each([2, 3])('keeps toggling on click %i of a selected expanded folder', (count) => {
     const { actions } = renderRow({ focused: true });
     burst(screen.getByText('Billing'), count);
     expect(types(actions)).toEqual(Array(count).fill('collections/toggleCollectionItem'));
   });
 
-  it('ignores click 2 when the burst began on an unfocused folder', () => {
-    const { actions } = renderRow({ focused: false });
-    burst(screen.getByText('Billing'), 2);
-    expect(types(actions)).toEqual(['tabs/addTab']);
+  it('keeps toggling through the search set during a search', () => {
+    const onSet = jest.fn();
+    renderRow({ focused: true, searchText: 'bill', isCollapsed: false, onSetSearchCollapsed: onSet });
+    burst(screen.getByTestId('sidebar-search-match'), 3);
+    expect(onSet).toHaveBeenCalledTimes(3);
+    expect(onSet).toHaveBeenCalledWith('f1', true);
+  });
+
+  it('ignores keyboard-activated clicks (detail 0)', () => {
+    const { actions } = renderRow({ item: makeFolder({ collapsed: true }) });
+    fireEvent.click(screen.getByText('Billing'), { detail: 0 });
+    expect(actions).toEqual([]);
+  });
+
+  it('does not make the tab permanent on a folder double-click', () => {
+    const { actions } = renderRow();
+    fireEvent.doubleClick(screen.getByText('Billing'), { detail: 2 });
+    expect(types(actions)).not.toContain('tabs/makeTabPermanent');
+  });
+
+  it('still makes a request tab permanent on a double-click', () => {
+    const { actions } = renderRow({ item: makeRequest() });
+    fireEvent.doubleClick(screen.getByText('Get user'), { detail: 2 });
+    expect(types(actions)).toContain('tabs/makeTabPermanent');
+  });
+
+  it('a request still ignores detail-2 clicks', () => {
+    const { actions } = renderRow({ item: makeRequest() });
+    fireEvent.click(screen.getByText('Get user'), { detail: 2 });
+    expect(actions).toEqual([]);
   });
 });

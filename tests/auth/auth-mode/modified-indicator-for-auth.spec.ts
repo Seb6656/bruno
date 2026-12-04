@@ -37,7 +37,7 @@ test.describe('Modified indicator for auth tab', () => {
 
     await test.step('Create folder-1 inside the collection and set auth type for folder-1 as Inherit', async () => {
       await createFolder(page, 'folder-1', collectionName, true);
-      await locators.sidebar.folder('folder-1').dblclick();
+      await locators.sidebar.folder('folder-1').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.INHERIT);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -90,7 +90,7 @@ test.describe('Modified indicator for auth tab', () => {
 
       await test.step('Create folder-1 inside the collection and set auth type for folder-1 as Basic Auth', async () => {
         await createFolder(page, 'folder-1', collectionName, true);
-        await locators.sidebar.folder('folder-1').dblclick();
+        await locators.sidebar.folder('folder-1').click();
         await locators.paneTabs.folderSettingsTab('auth').click();
         await selectAuthMode(page, AUTH_MODE_LABELS.BASIC);
         await page.getByRole('button', { name: 'Save' }).click();
@@ -126,7 +126,7 @@ test.describe('Modified indicator for auth tab', () => {
       });
 
       await test.step('Change folder-1 auth type to No Auth', async () => {
-        await locators.sidebar.folder('folder-1').dblclick();
+        await locators.sidebar.folder('folder-1').click();
         await locators.paneTabs.folderSettingsTab('auth').click();
         await selectAuthMode(page, AUTH_MODE_LABELS.NONE);
         await page.getByRole('button', { name: 'Save' }).click();

@@ -147,7 +147,7 @@ test.describe('Naming collisions - clone request', () => {
 
     await createCollection(page, 'Clone In Folder', testDir, 'bru');
     await createFolder(page, 'Auth', 'Clone In Folder');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Auth', { inFolder: true });
 
     await cloneItem(page, 'login');

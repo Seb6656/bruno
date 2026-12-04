@@ -6,6 +6,12 @@ import { ThemeProvider } from 'styled-components';
 import { configureStore } from '@reduxjs/toolkit';
 import themes from 'themes/index';
 import CollectionRow from './index';
+import { mountCollection } from 'providers/ReduxStore/slices/collections/actions';
+
+jest.mock('providers/ReduxStore/slices/collections/actions', () => ({
+  ...jest.requireActual('providers/ReduxStore/slices/collections/actions'),
+  mountCollection: jest.fn(() => ({ type: 'test/mountCollection' }))
+}));
 
 jest.mock('react-dnd', () => ({
   useDrag: () => [{ isDragging: false }, jest.fn(), jest.fn()],
@@ -195,21 +201,61 @@ describe('CollectionRow click to collapse', () => {
   });
 });
 
-describe('CollectionRow click bursts', () => {
+describe('CollectionRow every click toggles', () => {
   const burst = (target, count) => {
     for (let detail = 1; detail <= count; detail++) fireEvent.click(target, { detail });
   };
+  const collapsedSafe = (overrides = {}) => makeCollection({ collapsed: true, securityConfig: { jsSandboxMode: 'safe' }, ...overrides });
 
-  it.each([2, 3])('keeps toggling on click %i when the burst began on a focused row', (count) => {
+  it.each([2, 3])('click %i on an unselected collapsed row still runs the normal path', (count) => {
+    const { actions } = renderRow({ collection: collapsedSafe() });
+    burst(screen.getByText('My API'), count);
+    expect(types(actions)).toEqual(Array(count).fill(['collections/toggleCollection', 'tabs/addTab']).flat());
+  });
+
+  it.each([2, 3])('keeps toggling on click %i of a selected expanded row', (count) => {
     const { actions } = renderRow({ collection: makeCollection({ collapsed: false }), activeTabUid: 'c1' });
     burst(screen.getByText('My API'), count);
     expect(types(actions)).toEqual(Array(count).fill('collections/toggleCollection'));
-    expect(types(actions)).not.toContain('tabs/addTab');
   });
 
-  it('ignores click 2 when the burst began on an unfocused row', () => {
-    const { actions } = renderRow({ collection: makeCollection({ collapsed: false }) });
-    burst(screen.getByText('My API'), 2);
-    expect(types(actions)).toEqual(['tabs/addTab']);
+  it('keeps toggling through the search set during a search', () => {
+    const onSet = jest.fn();
+    renderRow({ collection: makeCollection({ collapsed: false }), activeTabUid: 'c1', searchText: 'api', isCollapsed: false, onSetSearchCollapsed: onSet });
+    burst(screen.getByTestId('sidebar-search-match'), 3);
+    expect(onSet).toHaveBeenCalledTimes(3);
+    expect(onSet).toHaveBeenCalledWith('c1', true);
+  });
+
+  it('ignores keyboard-activated clicks (detail 0)', () => {
+    const { actions } = renderRow({ collection: collapsedSafe() });
+    fireEvent.click(screen.getByText('My API'), { detail: 0 });
+    expect(actions).toEqual([]);
+  });
+
+  it('does not make the tab permanent on a double-click', () => {
+    const { actions } = renderRow({ collection: collapsedSafe() });
+    fireEvent.doubleClick(screen.getByText('My API'), { detail: 2 });
+    expect(types(actions)).not.toContain('tabs/makeTabPermanent');
+  });
+
+  it('mounts an unmounted collection once; a still-mounting one is never re-mounted', () => {
+    mountCollection.mockClear();
+    const first = renderRow({ collection: collapsedSafe({ mountStatus: 'unmounted' }) });
+    clickName(screen.getByText('My API'));
+    expect(mountCollection).toHaveBeenCalledTimes(1);
+    first.unmount();
+    mountCollection.mockClear();
+    renderRow({ collection: collapsedSafe({ mountStatus: 'mounting' }) });
+    burst(screen.getByText('My API'), 3);
+    expect(mountCollection).not.toHaveBeenCalled();
+  });
+
+  it('a click on a selected, expanded, still-mounting collection only collapses it', () => {
+    mountCollection.mockClear();
+    const { actions } = renderRow({ collection: makeCollection({ collapsed: false, mountStatus: 'mounting' }), activeTabUid: 'c1' });
+    clickName(screen.getByText('My API'));
+    expect(types(actions)).toEqual(['collections/toggleCollection']);
+    expect(mountCollection).not.toHaveBeenCalled();
   });
 });

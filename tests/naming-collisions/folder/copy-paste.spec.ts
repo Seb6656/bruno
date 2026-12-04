@@ -25,7 +25,7 @@ test.describe('Naming collisions - copy/paste folder', () => {
 
     await createCollection(page, 'Paste Folder', testDir, 'bru');
     await createFolder(page, 'Users', 'Paste Folder');
-    await sidebar.folder('Users').dblclick(); // expand so items render
+    await sidebar.folder('Users').click(); // expand so items render
     await createRequest(page, 'login', 'Users', { inFolder: true });
 
     await copyItem(page, 'Users');
@@ -67,7 +67,7 @@ test.describe('Naming collisions - copy/paste folder', () => {
     await createCollection(page, 'Paste Folder Parent', testDir, 'bru');
     await createFolder(page, 'Users', 'Paste Folder Parent');
     await createFolder(page, 'Target', 'Paste Folder Parent');
-    await sidebar.folder('Target').dblclick();
+    await sidebar.folder('Target').click();
 
     await copyItem(page, 'Users');
     await pasteIntoFolder(page, 'Target');

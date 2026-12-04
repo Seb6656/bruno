@@ -112,7 +112,7 @@ test.describe('Naming collisions - drag/drop request', () => {
 
     await createCollection(page, 'Tab Move', testDir, 'bru');
     await createFolder(page, 'Auth', 'Tab Move');
-    await sidebar.folder('Auth').dblclick(); // expand the (empty) folder
+    await sidebar.folder('Auth').click(); // expand the (empty) folder
     await createRequest(page, 'login', 'Tab Move'); // login at the collection root
 
     await test.step('Open the request, then drag it into the "Auth" folder', async () => {

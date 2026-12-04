@@ -17,7 +17,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-1 inside the collection and set auth type for folder-1 as Bearer Token', async () => {
       await createFolder(page, 'folder-1', collectionName, true);
-      await locators.sidebar.folder('folder-1').dblclick();
+      await locators.sidebar.folder('folder-1').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.BEARER);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -25,7 +25,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-2 inside folder-1 and set auth type for folder-2 as Basic Auth', async () => {
       await createFolder(page, 'folder-2', 'folder-1', false);
-      await locators.sidebar.folder('folder-2').dblclick();
+      await locators.sidebar.folder('folder-2').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.BASIC);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -33,7 +33,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-3 inside folder-2 and set auth type for folder-3 as Inherit', async () => {
       await createFolder(page, 'folder-3', 'folder-2', false);
-      await locators.sidebar.folder('folder-3').dblclick();
+      await locators.sidebar.folder('folder-3').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.INHERIT);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -68,7 +68,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-1 inside the collection and set auth type for folder-1 as No Auth', async () => {
       await createFolder(page, 'folder-1', collectionName, true);
-      await locators.sidebar.folder('folder-1').dblclick();
+      await locators.sidebar.folder('folder-1').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.NONE);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -76,7 +76,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-2 inside folder-1 and set auth type for folder-2 as Inherit', async () => {
       await createFolder(page, 'folder-2', 'folder-1', false);
-      await locators.sidebar.folder('folder-2').dblclick();
+      await locators.sidebar.folder('folder-2').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.INHERIT);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -98,7 +98,7 @@ test.describe('Effective auth mode resolution', () => {
 
     await test.step('Create folder-1 inside the collection and set auth type for folder-1 as No Auth', async () => {
       await createFolder(page, 'folder-1', collectionName, true);
-      await locators.sidebar.folder('folder-1').dblclick();
+      await locators.sidebar.folder('folder-1').click();
       await locators.paneTabs.folderSettingsTab('auth').click();
       await selectAuthMode(page, AUTH_MODE_LABELS.NONE);
       await page.getByRole('button', { name: 'Save' }).click();

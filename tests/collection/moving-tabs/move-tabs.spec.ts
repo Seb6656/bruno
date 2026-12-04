@@ -1,5 +1,5 @@
 import { test, expect } from '../../../playwright';
-import { closeAllCollections, createCollection, createFolder, createRequest } from '../../utils/page';
+import { closeAllCollections, createCollection, createFolder, createRequest, pinActiveTab } from '../../utils/page';
 
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -14,8 +14,9 @@ test.describe('Move tabs', () => {
     await createFolder(page, 'test-folder', 'source-collection-drag-drop');
 
     // Open the folder tab
-    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).click();
     await expect(page.locator('.request-tab .tab-label').filter({ hasText: 'test-folder' })).toBeVisible();
+    await pinActiveTab(page);
 
     await createRequest(page, 'test-request', 'source-collection-drag-drop', { url: 'https://echo.usebruno.com' });
 
@@ -64,8 +65,9 @@ test.describe('Move tabs', () => {
     await createFolder(page, 'test-folder', 'source-collection-keyboard-shortcut');
 
     // Open the folder tab
-    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).click();
     await expect(page.locator('.request-tab .tab-label').filter({ hasText: 'test-folder' })).toBeVisible();
+    await pinActiveTab(page);
 
     await createRequest(page, 'test-request', 'source-collection-keyboard-shortcut', { url: 'https://echo.usebruno.com' });
 

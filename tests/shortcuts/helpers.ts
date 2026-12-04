@@ -91,7 +91,7 @@ export const openFolderSettingsTab = async (page: Page, folderName: string) => {
   await openCollection(page, collectionName);
   const folderRow = page.locator('.collection-item-name').filter({ has: page.getByText(folderName, { exact: true }) });
   await expect(folderRow).toBeVisible();
-  await folderRow.dblclick();
+  await folderRow.click();
   await expect(page.locator('.request-tab').filter({ has: page.getByText(folderName, { exact: true }) })).toBeVisible();
 };
 
