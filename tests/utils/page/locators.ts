@@ -97,6 +97,9 @@ export const buildCommonLocators = (page: Page) => ({
         .locator('.menu-icon')
   },
   dropdown: {
+    // The open tippy dropdown: its root (positioned by Popper) and the box carrying `data-placement`.
+    menu: () => page.locator('[data-tippy-root]').filter({ has: page.locator('.tippy-box.dropdown') }),
+    menuBox: () => page.locator('.tippy-box.dropdown'),
     item: (text: string) => page.locator('.dropdown-item').filter({ hasText: text }),
     tippyItem: (text: string) => page.locator('.tippy-box .dropdown-item').filter({ hasText: text })
   },

@@ -74,6 +74,12 @@ import useSidebarSelectionClick from 'hooks/useSidebarSelectionClick';
 import { startBlockedDragTracking } from 'utils/dragBlockedCursor';
 import { clearSidebarSelection } from 'providers/ReduxStore/slices/collections/index';
 
+// Tall menus that fit on neither side slide up to stay inside the window instead of hanging off the bottom.
+const MENU_POPPER_OPTIONS = {
+  strategy: 'fixed',
+  modifiers: [{ name: 'preventOverflow', options: { altAxis: true, tether: false, padding: 8 } }]
+};
+
 const CollectionItemRow = ({
   item,
   depth,
@@ -818,7 +824,7 @@ const CollectionItemRow = ({
                 items={buildMenuItems()}
                 placement="bottom-start"
                 data-testid="collection-item-menu"
-                popperOptions={{ strategy: 'fixed' }}
+                popperOptions={MENU_POPPER_OPTIONS}
                 appendTo={dropdownContainerRef?.current || document.body}
               >
                 <ActionIcon className="menu-icon">

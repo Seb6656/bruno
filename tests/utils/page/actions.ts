@@ -4181,7 +4181,7 @@ const getAppWebviewHtml = async (page: Page, electronApp: ElectronApplication): 
 };
 
 /**
- * Resizes the main window's content area and waits until the renderer reports the new width.
+ * Resizes the main window's content area and waits until the renderer reports the new width and height.
  * @param app - The Electron app owning the window
  * @param page - The Playwright page object
  * @param size - The content width and height to resize to
@@ -4193,6 +4193,7 @@ const setWindowContentSize = async (app: ElectronApplication, page: Page, size: 
   }, size);
 
   await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(size.width);
+  await expect.poll(() => page.evaluate(() => window.innerHeight)).toBe(size.height);
 };
 
 export {
