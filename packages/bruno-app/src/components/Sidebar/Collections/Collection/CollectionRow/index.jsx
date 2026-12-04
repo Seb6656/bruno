@@ -62,6 +62,12 @@ import SearchHighlightedName from 'components/Sidebar/SearchHighlightedName';
 import useSidebarSelectionClick from 'hooks/useSidebarSelectionClick';
 import { startBlockedDragTracking } from 'utils/dragBlockedCursor';
 
+// Tall menus that fit on neither side slide up to stay inside the window instead of hanging off the bottom.
+const MENU_POPPER_OPTIONS = {
+  strategy: 'fixed',
+  modifiers: [{ name: 'preventOverflow', options: { altAxis: true, tether: false, padding: 8 } }]
+};
+
 const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearchCollapsed, isCollapsed, openBulkMenu, children, isCollectionMultiDragDisabled, multiDragCollections, isFirst = false }) => {
   const isMockServerEnabled = useBetaFeature(BETA_FEATURES.MOCK_SERVER);
   const { dropdownContainerRef } = useSidebarAccordion();
@@ -636,7 +642,7 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
                 items={menuItems}
                 placement="bottom-start"
                 appendTo={dropdownContainerRef?.current || document.body}
-                popperOptions={{ strategy: 'fixed' }}
+                popperOptions={MENU_POPPER_OPTIONS}
                 data-testid="collection-actions"
               >
                 <ActionIcon className="collection-actions">
