@@ -1,6 +1,7 @@
 import { expect, test } from '../../playwright';
-import { closeAllCollections } from '../utils/page';
+import { closeAllCollections, openCollection } from '../utils/page';
 import {
+  collectionName,
   modifier,
   openKeybindingsTab,
   pressShortcut,
@@ -23,7 +24,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
     test.describe('SHORTCUT: Open Terminal (Cmd/Ctrl+T)', () => {
       test('default Cmd/Ctrl+T opens terminal', async ({ pageWithUserData: page }) => {
         // Open Collection-Settings tab (double-click collection name)
-        await page.getByTestId('sidebar-collection-row').filter({ has: page.getByText('kb-collection', { exact: true }) }).click();
+        await openCollection(page, collectionName);
         await expect(page.locator('.request-tab').filter({ has: page.getByText('Collection', { exact: true }) })).toBeVisible();
 
         // Press Cmd/Ctrl+T to open terminal at workspace level
@@ -39,7 +40,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
 
         // Open Folder-Settings tab (create folder + double-click)
         // Open folder settings
-        await page.locator('.collection-item-name').filter({ has: page.getByText('kb-terminal-folder', { exact: true }) }).dblclick();
+        await page.locator('.collection-item-name').filter({ has: page.getByText('kb-terminal-folder', { exact: true }) }).click();
         await expect(page.locator('.request-tab').filter({ has: page.getByText('kb-terminal-folder', { exact: true }) })).toBeVisible();
 
         await pressShortcut(page, modifier, 'KeyT');
@@ -65,7 +66,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
 
         await pressShortcut(page, 'Alt', 'KeyT');
 
-        await page.getByTestId('sidebar-collection-row').filter({ has: page.getByText('kb-collection', { exact: true }) }).click();
+        await openCollection(page, collectionName);
         await expect(page.locator('.request-tab').filter({ has: page.getByText('Collection', { exact: true }) })).toBeVisible();
 
         // Press Cmd/Ctrl+T to open terminal at workspace level
@@ -80,7 +81,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
         await expect(collectionSession).toContainText('kb-collection');
 
         // Open folder settings
-        await page.locator('.collection-item-name').filter({ has: page.getByText('kb-terminal-folder', { exact: true }) }).dblclick();
+        await page.locator('.collection-item-name').filter({ has: page.getByText('kb-terminal-folder', { exact: true }) }).click();
 
         await pressShortcut(page, 'Alt', 'KeyT');
         const folderTerminalSession = page.getByTestId('session-list-1');

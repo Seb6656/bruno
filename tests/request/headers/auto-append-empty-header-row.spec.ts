@@ -22,7 +22,7 @@ test('Auto-appends an empty header row when either Name or Value is filled', asy
 
   await test.step('Create folder-1 inside the collection', async () => {
     await createFolder(page, 'folder-1', collectionName, true);
-    await locators.sidebar.folder('folder-1').dblclick();
+    await locators.sidebar.folder('folder-1').click();
   });
 
   await test.step('Create an HTTP request inside folder-1', async () => {

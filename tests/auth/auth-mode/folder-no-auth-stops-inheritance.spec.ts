@@ -43,7 +43,7 @@ test('Request inherits No Auth from the folder — collection Bearer Token is ov
 
   await test.step('Create folder-1 inside the collection and set auth type for folder-1 as No Auth', async () => {
     await createFolder(page, 'folder-1', collectionName, true);
-    await locators.sidebar.folder('folder-1').dblclick();
+    await locators.sidebar.folder('folder-1').click();
     await locators.paneTabs.folderSettingsTab('auth').click();
     await selectAuthMode(page, AUTH_MODE_LABELS.NONE);
     await page.getByRole('button', { name: 'Save' }).click();
@@ -83,7 +83,7 @@ test('Request inherits No Auth from the folder — collection Bearer Token is ov
   });
 
   await test.step('Change folder-1 auth type to Bearer Token with the expected token', async () => {
-    await locators.sidebar.folder('folder-1').dblclick();
+    await locators.sidebar.folder('folder-1').click();
     await locators.paneTabs.folderSettingsTab('auth').click();
     await selectAuthMode(page, AUTH_MODE_LABELS.BEARER);
     await typeIntoField(page, 'Token', 'your_secret_token');

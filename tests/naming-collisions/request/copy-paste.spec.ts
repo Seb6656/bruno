@@ -63,7 +63,7 @@ test.describe('Naming collisions - copy/paste request', () => {
 
     await createCollection(page, 'Paste Folder', testDir, 'bru');
     await createFolder(page, 'Auth', 'Paste Folder');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Paste Folder');
 
     await copyItem(page, 'login');
@@ -82,7 +82,7 @@ test.describe('Naming collisions - copy/paste request', () => {
 
     await createCollection(page, 'Paste Folder Twice', testDir, 'bru');
     await createFolder(page, 'Auth', 'Paste Folder Twice');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Paste Folder Twice');
 
     await copyItem(page, 'login');

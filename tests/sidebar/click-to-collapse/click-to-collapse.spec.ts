@@ -205,7 +205,7 @@ test.describe('Click a selected row to collapse it', () => {
     }
   });
 
-  test('a double-click on an unselected, collapsed collection expands it and makes its tab permanent', async ({ launchElectronApp, createTmpDir }) => {
+  test('collection: a double-click on an unselected, collapsed row ends collapsed and its tab stays a preview', async ({ launchElectronApp, createTmpDir }) => {
     const { app, locators } = await launch(launchElectronApp, createTmpDir);
     const { sidebar, tabs } = locators;
 
@@ -215,11 +215,122 @@ test.describe('Click a selected row to collapse it', () => {
         await expect(sidebar.request('alpha-health')).toBeVisible({ timeout: 15000 });
       });
 
-      await test.step('Double-click Beta', async () => {
+      await test.step('Double-click Beta: it opens and closes again', async () => {
         await sidebar.collection(BETA).dblclick();
+        await expectCollapsed(sidebar.collectionChevron(BETA));
+        await expect(sidebar.request('beta-ping')).toHaveCount(0);
+        await expect(tabs.activeRequestTab()).toContainText('Collection');
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('collection: a triple-click on an unselected, collapsed row ends expanded', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Select Invoicing so Beta is neither selected nor loaded', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.request('alpha-health')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('Triple-click Beta: open, close, open', async () => {
+        await sidebar.collection(BETA).click({ clickCount: 3 });
         await expect(sidebar.request('beta-ping')).toBeVisible({ timeout: 15000 });
         await expectExpanded(sidebar.collectionChevron(BETA));
-        await expect(tabs.activeRequestTab()).toContainText('Collection');
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('folder: a double-click on an unselected, collapsed row ends collapsed and its tab stays a preview', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Load the collection', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.folder('invoices')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('Double-click the folder: it opens and closes again', async () => {
+        await sidebar.folder('invoices').dblclick();
+        await expectCollapsed(sidebar.folderChevron('invoices'));
+        await expect(sidebar.request('invoice-create')).toHaveCount(0);
+        await expect(tabs.activeRequestTab()).toContainText('invoices');
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('folder: a triple-click on an unselected, collapsed row ends expanded', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Load the collection', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.folder('invoices')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('Triple-click the folder: open, close, open', async () => {
+        await sidebar.folder('invoices').click({ clickCount: 3 });
+        await expect(sidebar.request('invoice-create')).toBeVisible();
+        await expectExpanded(sidebar.folderChevron('invoices'));
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('a double-click on a request row still makes its tab permanent', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Load the collection', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.request('alpha-health')).toBeVisible({ timeout: 15000 });
+      });
+
+      await test.step('A single click opens a preview tab, a double-click pins it', async () => {
+        await sidebar.request('alpha-health').click();
+        await expect(tabs.activeRequestTabLabel()).toHaveClass(/italic/);
+        await sidebar.request('alpha-health').dblclick();
+        await expect(tabs.activeRequestTab()).toContainText('alpha-health');
+        await expect(tabs.activeRequestTabLabel()).not.toHaveClass(/italic/);
+      });
+    } finally {
+      await closeElectronApp(app);
+    }
+  });
+
+  test('double-clicking a collection or folder settings tab in the tab bar makes it permanent', async ({ launchElectronApp, createTmpDir }) => {
+    const { app, locators } = await launch(launchElectronApp, createTmpDir);
+    const { sidebar, tabs } = locators;
+
+    try {
+      await test.step('Collection settings tab', async () => {
+        await sidebar.collection(INVOICING).click();
+        await expect(sidebar.folder('invoices')).toBeVisible({ timeout: 15000 });
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+        await tabs.activeRequestTab().locator('.tab-label').dblclick({ position: { x: 8, y: 8 } });
+        await expect(tabs.activeRequestTabContainer()).not.toHaveClass(/italic/);
+      });
+
+      await test.step('Folder settings tab', async () => {
+        await sidebar.folder('invoices').click();
+        await expect(tabs.activeRequestTab()).toContainText('invoices');
+        await expect(tabs.activeRequestTabContainer()).toHaveClass(/italic/);
+        await tabs.activeRequestTab().locator('.tab-label').dblclick({ position: { x: 8, y: 8 } });
         await expect(tabs.activeRequestTabContainer()).not.toHaveClass(/italic/);
       });
     } finally {

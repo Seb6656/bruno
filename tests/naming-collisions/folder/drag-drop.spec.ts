@@ -24,7 +24,7 @@ test.describe('Naming collisions - drag/drop folder', () => {
 
     await createCollection(page, 'Folder Drag Source', sourceDir, 'bru');
     await createFolder(page, 'Auth', 'Folder Drag Source');
-    await sidebar.folder('Auth').dblclick(); // expand
+    await sidebar.folder('Auth').click(); // expand
     await createRequest(page, 'login', 'Auth', { inFolder: true }); // Auth/login.bru
 
     await createCollection(page, 'Folder Drag Target', targetDir, 'bru');
@@ -57,7 +57,7 @@ test.describe('Naming collisions - drag/drop folder', () => {
 
     await createCollection(page, 'Folder NC Source', sourceDir, 'bru');
     await createFolder(page, 'Auth', 'Folder NC Source');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Auth', { inFolder: true });
 
     await createCollection(page, 'Folder NC Target', targetDir, 'bru'); // empty target

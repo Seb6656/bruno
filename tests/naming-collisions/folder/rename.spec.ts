@@ -42,7 +42,7 @@ test.describe('Naming collisions - rename folder', () => {
 
     await createCollection(page, 'Rename No Dup', testDir, 'bru');
     await createFolder(page, 'Auth', 'Rename No Dup');
-    await sidebar.folder('Auth').dblclick(); // expand so nested item renders
+    await sidebar.folder('Auth').click(); // expand so nested item renders
     await createRequest(page, 'login', 'Auth', { inFolder: true });
     await renameItemTo(page, 'Auth', 'Accounts', 'folder');
 
@@ -50,7 +50,7 @@ test.describe('Naming collisions - rename folder', () => {
       await expect(sidebar.itemByName('Accounts')).toHaveCount(1);
       await expect(sidebar.itemByName('Auth')).toHaveCount(0);
 
-      await sidebar.folder('Accounts').dblclick();
+      await sidebar.folder('Accounts').click();
       await expect(sidebar.folderRequest('Accounts', 'login')).toBeVisible();
 
       const collDir = findCollectionDir(testDir);
@@ -118,7 +118,7 @@ test.describe('Naming collisions - rename folder', () => {
 
     await createCollection(page, 'Rename Nested', testDir, 'bru');
     await createFolder(page, 'Parent', 'Rename Nested');
-    await sidebar.folder('Parent').dblclick();
+    await sidebar.folder('Parent').click();
     await createFolder(page, 'Alpha', 'Parent', false);
     await createFolder(page, 'Beta', 'Parent', false);
     await renameItemTo(page, 'Beta', 'Alpha', 'folder');
@@ -166,7 +166,7 @@ test.describe('Naming collisions - rename folder', () => {
 
     await createCollection(page, 'Rename Folder Tab', testDir, 'bru');
     await createFolder(page, 'Auth', 'Rename Folder Tab');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Auth', { inFolder: true });
 
     await test.step('Open the nested request, then rename the folder', async () => {

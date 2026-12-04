@@ -1,5 +1,5 @@
 import { expect, test } from '../../playwright';
-import { closeAllCollections, createFolder, openCollection } from '../utils/page';
+import { closeAllCollections, createFolder, openCollection, openfolder } from '../utils/page';
 import {
   altShortcutDisplayText,
   closePreferencesTab,
@@ -101,7 +101,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
     test.describe('SHORTCUT: Rename Item', () => {
       test.describe('SHORTCUT: Rename Item for request (Cmd/Ctrl+R)', () => {
         test('default Cmd/Ctrl+R open rename item modal for request', async ({ pageWithUserData: page }) => {
-          await page.getByTestId('sidebar-collection-row').filter({ has: page.getByText('kb-collection', { exact: true }) }).dblclick();
+          await page.getByTestId('sidebar-collection-row').filter({ has: page.getByText('kb-collection', { exact: true }) }).click();
           await openRequest(page, 'kb-collection', 'req-1', { persist: true });
           await pressShortcut(page, modifier, 'KeyR');
 
@@ -123,7 +123,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
 
       test.describe('SHORTCUT: Rename Item for folder (Cmd/Ctrl+R)', () => {
         test('default Cmd/Ctrl+R open rename item modal for folder', async ({ pageWithUserData: page }) => {
-          await page.locator('.collection-item-name').filter({ has: page.getByText('kb-folder', { exact: true }) }).dblclick();
+          await page.locator('.collection-item-name').filter({ has: page.getByText('kb-folder', { exact: true }) }).click();
           await pressShortcut(page, modifier, 'KeyR');
 
           // Verify rename modal opens
@@ -255,7 +255,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
 
       test.describe('SHORTCUT: Clone Item for folder (Cmd/Ctrl+D)', () => {
         test('default Cmd/Ctrl+D clones the folder in place (one-click)', async ({ pageWithUserData: page }) => {
-          await page.locator('.collection-item-name').filter({ has: page.getByText('kb-folder', { exact: true }) }).dblclick();
+          await page.locator('.collection-item-name').filter({ has: page.getByText('kb-folder', { exact: true }) }).click();
           await pressShortcut(page, modifier, 'KeyD');
 
           await expect(page.locator('.collection-item-name').filter({ has: page.getByText('kb-folder copy', { exact: true }) })).toBeVisible();
@@ -313,7 +313,7 @@ test.describe('Shortcut Keys - BOUND_ACTIONS', () => {
 
       test.describe('SHORTCUT: Copy Paste Item for folder (Cmd/Ctrl+C/V)', () => {
         test('default Cmd/Ctrl+C/V copy paste item for folder', async ({ pageWithUserData: page }) => {
-          await openRequest(page, collectionName, 'kb-folder', { persist: true });
+          await openfolder(page, collectionName, 'kb-folder');
           await pressShortcut(page, modifier, 'KeyC');
           await pressShortcut(page, modifier, 'KeyV');
 

@@ -57,7 +57,7 @@ test.describe('Naming collisions - create request', () => {
 
     await createCollection(page, 'Create In Folder', testDir, 'bru');
     await createFolder(page, 'Auth', 'Create In Folder');
-    await sidebar.folder('Auth').dblclick();
+    await sidebar.folder('Auth').click();
     await createRequest(page, 'login', 'Auth', { inFolder: true });
     await createRequestViaModal(page, 'Auth', 'login', { inFolder: true });
 

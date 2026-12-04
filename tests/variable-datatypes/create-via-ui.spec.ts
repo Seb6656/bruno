@@ -92,7 +92,7 @@ const openFolderSettingsVars = async (page: Page, collectionName: string, folder
     await locators.sidebar.collection(collectionName).click();
     await expect(folderRow).toBeVisible();
   }
-  await folderRow.dblclick();
+  await folderRow.click();
   await locators.paneTabs.folderSettingsTab('vars').click();
 };
 

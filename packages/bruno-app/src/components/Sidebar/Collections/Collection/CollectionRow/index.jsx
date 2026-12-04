@@ -29,7 +29,7 @@ import OpenAPISyncIcon from 'components/Icons/OpenAPISync';
 import { toggleCollection, collapseFullCollection, clearSidebarSelection } from 'providers/ReduxStore/slices/collections';
 import { mountCollection, moveCollectionAndPersist, handleMultipleCollectionItemsDrop, pasteItem, showInFolder, saveCollectionSecurityConfig } from 'providers/ReduxStore/slices/collections/actions';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { addTab, makeTabPermanent } from 'providers/ReduxStore/slices/tabs';
+import { addTab } from 'providers/ReduxStore/slices/tabs';
 import { setFocusedSidebarPath } from 'providers/ReduxStore/slices/app';
 import toast from 'react-hot-toast';
 import NewRequest from 'components/Sidebar/NewRequest';
@@ -87,7 +87,6 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
     [isLargeRow, isFullyLoaded, collection.items]
   );
   const collectionRef = useRef(null);
-  const burstStartedOnSelected = useRef(false);
 
   const selectIsCollectionFocused = useMemo(() => isTabForItemActive({ itemUid: collection.uid }), [collection.uid]);
   const isCollectionFocused = useSelector(selectIsCollectionFocused);
@@ -166,13 +165,8 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
 
   const handleClick = (event) => {
     if (handleSelectionClick(event)) return;
-    if (event.detail === 1) {
-      // Fast repeat clicks arrive as one burst (detail 2, 3, ...); remember whether it began on a selected row so they keep toggling it.
-      burstStartedOnSelected.current = isCollectionFocused;
-    } else {
-      if (event.detail > 1 && burstStartedOnSelected.current) setCollapsed(!collectionIsCollapsed);
-      return;
-    }
+    // Keyboard-activated clicks (detail 0) are ignored.
+    if (event.detail === 0) return;
 
     // Check if the click came from the chevron icon
     const isChevronClick = event.target.closest('svg')?.classList.contains('chevron-icon');
@@ -209,21 +203,11 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
     }
   };
 
-  const handleDoubleClick = (_event) => {
-    dispatch(makeTabPermanent({ uid: collection.uid }));
-  };
-
   const handleCollectionCollapse = (e) => {
     e.stopPropagation();
     e.preventDefault();
     ensureCollectionIsMounted();
     setCollapsed(!collectionIsCollapsed);
-  };
-
-  // prevent the parent's double-click handler from firing
-  const handleCollectionDoubleClick = (e) => {
-    e.stopPropagation();
-    e.preventDefault();
   };
 
   const handleRightClick = (event) => {
@@ -615,7 +599,6 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
         <div
           className="flex flex-grow items-center overflow-hidden"
           onClick={handleClick}
-          onDoubleClick={handleDoubleClick}
           onContextMenu={handleRightClick}
         >
           <ActionIcon style={{ width: 16, minWidth: 16 }}>
@@ -626,7 +609,6 @@ const CollectionRow = ({ collection, searchText, searchCollapsedUids, onSetSearc
               style={{ width: 16, minWidth: 16, color: 'rgb(160 160 160)' }}
               data-testid="collection-chevron"
               onClick={handleCollectionCollapse}
-              onDoubleClick={handleCollectionDoubleClick}
             />
           </ActionIcon>
           {isLargeRow ? (

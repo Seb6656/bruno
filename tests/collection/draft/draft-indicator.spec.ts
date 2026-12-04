@@ -230,7 +230,7 @@ test.describe.serial('Draft indicator in collection and folder settings', () => 
     await createFolder(page, 'test-folder', collectionName);
 
     // Open folder settings by double-clicking the folder
-    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).click();
 
     // Verify folder settings tab is open
     const folderTab = page.locator('.request-tab').filter({ has: page.locator('.tab-label', { hasText: 'test-folder' }) });
@@ -264,7 +264,7 @@ test.describe.serial('Draft indicator in collection and folder settings', () => 
 
   test('Verify draft indicator appears when changing folder settings - Auth', async ({ page }) => {
     // Open folder settings by double-clicking the folder from previous test
-    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).click();
 
     // Verify folder settings tab is open
     const folderTab = page.locator('.request-tab').filter({ has: page.locator('.tab-label', { hasText: 'test-folder' }) });
@@ -294,7 +294,7 @@ test.describe.serial('Draft indicator in collection and folder settings', () => 
 
   test('Verify draft indicator appears when changing folder settings - Vars', async ({ page }) => {
     // Open folder settings by double-clicking the folder from previous test
-    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'test-folder' }).click();
 
     // Verify folder settings tab is open
     const folderTab = page.locator('.request-tab').filter({ has: page.locator('.tab-label', { hasText: 'test-folder' }) });

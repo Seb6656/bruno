@@ -141,25 +141,49 @@ const isChevronExpanded = (chevron: Locator) =>
   chevron.evaluate((el: HTMLElement) => el.classList.contains('rotate-90'));
 
 /**
+ * Make the active tab permanent the way a user does: double-click its label in the tab bar.
+ * Double-clicking a collection or folder row in the sidebar no longer pins its settings tab.
+ * @param page - The page object
+ */
+const pinActiveTab = async (page: Page) => {
+  const { tabs } = buildCommonLocators(page);
+  await tabs.activeRequestTab().locator('.tab-label').dblclick({ position: { x: 8, y: 8 } });
+  await expect(tabs.activeRequestTabContainer()).not.toHaveClass(/italic/);
+};
+
+/**
+ * Click a folder row so it is selected AND expanded. Clicking the name of a selected, expanded
+ * folder collapses it, so put it back if the click folded it.
+ * @param folderRow - The folder's sidebar row
+ */
+const clickFolderKeepExpanded = async (folderRow: Locator) => {
+  const chevron = folderRow.getByTestId('folder-chevron');
+  const wasExpanded = await isChevronExpanded(chevron);
+  await folderRow.click();
+  if (wasExpanded && !(await isChevronExpanded(chevron))) {
+    await folderRow.click();
+  }
+};
+
+/**
  * Click a collection's name so it is selected AND expanded, whatever state it is in.
  * Clicking the name of a selected, expanded collection collapses it, so a helper that "opens" a
  * collection that may already be open must put it back if the click folded it.
  * @param page - The page object
  * @param collectionName - The name of the collection
- * @param options - persist: double-click to make the tab permanent
+ * @param options - persist: pin the tab by double-clicking it in the tab bar
  * @returns void
  */
 const clickCollectionKeepExpanded = async (page: Page, collectionName: string, { persist = false } = {}) => {
   const sidebar = buildCommonLocators(page).sidebar;
   const chevron = sidebar.collectionChevron(collectionName);
   const wasExpanded = await isChevronExpanded(chevron);
-  if (persist) {
-    await sidebar.collection(collectionName).dblclick();
-  } else {
-    await sidebar.collection(collectionName).click();
-  }
+  await sidebar.collection(collectionName).click();
   if (wasExpanded && !(await isChevronExpanded(chevron))) {
     await sidebar.collection(collectionName).click();
+  }
+  if (persist) {
+    await pinActiveTab(page);
   }
 };
 
@@ -1679,7 +1703,7 @@ const openRequest = async (page: Page, collectionName: string, requestName: stri
  * @param page - The page object
  * @param collectionName - The name of the collection
  * @param folderName - The name of the folder
- * @param options - Optional settings (persist: double-click to make tab permanent)
+ * @param options - Optional settings (persist: pin the tab by double-clicking it in the tab bar)
  * @returns void
  */
 const openfolder = async (page: Page, collectionName: string, folderName: string, { persist = false } = {}) => {
@@ -1689,16 +1713,9 @@ const openfolder = async (page: Page, collectionName: string, folderName: string
       .locator(`[data-collection-id="${collectionSlug(collectionName)}"]`)
       .getByTestId('sidebar-collection-item-row')
       .filter({ hasText: folderName });
-    // A click on the name of a selected, expanded folder collapses it; keep it open.
-    const folderChevron = folder.getByTestId('folder-chevron');
-    const wasExpanded = await isChevronExpanded(folderChevron);
-    if (!persist) {
-      await folder.click();
-    } else {
-      await folder.dblclick();
-    }
-    if (wasExpanded && !(await isChevronExpanded(folderChevron))) {
-      await folder.click();
+    await clickFolderKeepExpanded(folder);
+    if (persist) {
+      await pinActiveTab(page);
     }
   });
 };
@@ -2804,7 +2821,8 @@ const addFolderScript = async (
 ) => {
   await test.step(`Add ${phase} script on folder "${folderName}"`, async () => {
     const locators = buildCommonLocators(page);
-    await locators.sidebar.folder(folderName).first().dblclick();
+    await clickFolderKeepExpanded(locators.sidebar.folder(folderName).first());
+    await pinActiveTab(page);
     await locators.paneTabs.folderSettingsTab('script').click();
     await locators.paneTabs.tabTrigger(phase).click();
     await editCodeMirrorEditor(page, `folder-${phase}-script-editor`, content);
@@ -2956,8 +2974,9 @@ const openFolderSettings = async (page: Page, collectionName: string, folderName
       await expect(folderRow).toBeVisible();
     }
 
-    await folderRow.dblclick();
+    await folderRow.click();
     await expect(page.locator('.request-tab .tab-label').filter({ hasText: folderName })).toBeVisible();
+    await pinActiveTab(page);
 
     // A click on the name of a selected, expanded folder collapses it; put it back.
     const folderChevron = folderRow.getByTestId('folder-chevron');
@@ -3023,10 +3042,11 @@ const saveFolderSettings = async (page: Page) => {
 const openFolderSettingsByPath = async (page: Page, collectionName: string, folderPath: string[]) => {
   await test.step(`Open folder settings for "${folderPath.join('/')}" in "${collectionName}"`, async () => {
     const targetRow = await revealFolderRow(page, collectionName, folderPath);
-    await targetRow.dblclick();
+    await clickFolderKeepExpanded(targetRow);
 
     const targetName = folderPath[folderPath.length - 1];
     await expect(page.locator('.request-tab .tab-label').filter({ hasText: targetName })).toBeVisible();
+    await pinActiveTab(page);
   });
 };
 
@@ -4177,6 +4197,7 @@ const setWindowContentSize = async (app: ElectronApplication, page: Page, size: 
 
 export {
   waitForReadyPage,
+  pinActiveTab,
   readClipboard,
   setRequestUrlAndSave,
   openUrlVarTooltip,

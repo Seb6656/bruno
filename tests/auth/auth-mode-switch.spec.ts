@@ -82,7 +82,7 @@ test.describe('Auth mode switch preserves saved data', () => {
     await createFolder(page, 'folder-1', 'auth-mode-switch-folder', true);
 
     // Open the folder settings tab.
-    await page.locator('.collection-item-name').filter({ hasText: 'folder-1' }).dblclick();
+    await page.locator('.collection-item-name').filter({ hasText: 'folder-1' }).click();
     await page.locator('.tab.auth').click();
 
     await test.step('Save Bearer at the folder level', async () => {

@@ -4,6 +4,7 @@ import { test as base, expect, closeElectronApp, ElectronApplication, Page } fro
 import {
   findSnapshotCollectionEntry,
   openWorkspaceFromDialog,
+  pinActiveTab,
   readSnapshot,
   switchWorkspace,
   waitForReadyPage
@@ -81,8 +82,9 @@ const openMockResponse = async (page: Page) => {
 
 const openRunner = async (page: Page) => {
   const { tabs, collectionHeader } = buildCommonLocators(page);
-  await buildMockServerLocators(page).collectionRow(COLLECTION_NAME).dblclick();
+  await buildMockServerLocators(page).collectionRow(COLLECTION_NAME).click();
   await expect(tabs.collectionSettingsTab()).toBeVisible();
+  await pinActiveTab(page);
   await collectionHeader.runner().click();
   await expect(tabs.requestTab(RUNNER_TAB)).toBeVisible();
 };

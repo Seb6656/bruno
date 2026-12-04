@@ -168,7 +168,7 @@ const openVarsPageForScope = async (page: Page, collectionName: string, scope: V
       await collectionRow.click();
       await expect(folderRow).toBeVisible();
     }
-    await folderRow.dblclick();
+    await folderRow.click();
     await locators.paneTabs.folderSettingsTab('vars').click();
     return;
   }

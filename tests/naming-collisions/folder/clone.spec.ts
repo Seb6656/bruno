@@ -23,7 +23,7 @@ test.describe('Naming collisions - clone folder', () => {
 
     await createCollection(page, 'Clone Folder', testDir, 'bru');
     await createFolder(page, 'Users', 'Clone Folder');
-    await sidebar.folder('Users').dblclick(); // expand so items render
+    await sidebar.folder('Users').click(); // expand so items render
     await createRequest(page, 'login', 'Users', { inFolder: true });
 
     await cloneItem(page, 'Users');
@@ -92,7 +92,7 @@ test.describe('Naming collisions - clone folder', () => {
 
     await createCollection(page, 'Clone Nested', testDir, 'bru');
     await createFolder(page, 'Users', 'Clone Nested');
-    await sidebar.folder('Users').dblclick();
+    await sidebar.folder('Users').click();
     await createRequest(page, 'login', 'Users', { inFolder: true });
     await createFolder(page, 'Admin', 'Users', false); // subfolder inside "Users"
 
@@ -100,7 +100,7 @@ test.describe('Naming collisions - clone folder', () => {
 
     await test.step('Sidebar shows "Users copy" with its nested request and subfolder', async () => {
       await expect(sidebar.folder('Users copy')).toBeVisible();
-      await sidebar.folder('Users copy').dblclick(); // expand the clone
+      await sidebar.folder('Users copy').click(); // expand the clone
       await expect(sidebar.folderRequest('Users copy', 'login')).toBeVisible();
       await expect(sidebar.folderRequest('Users copy', 'Admin')).toBeVisible();
     });
