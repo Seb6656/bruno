@@ -22,6 +22,7 @@ import { IconAppWindow } from '@tabler/icons';
 import StyledWrapper from './StyledWrapper';
 import MenuDropdown from 'ui/MenuDropdown';
 import CloneCollectionItem from 'components/Sidebar/Collections/Collection/CollectionItem/CloneCollectionItem/index';
+import RenameCollectionItem from 'components/Sidebar/Collections/Collection/CollectionItem/RenameCollectionItem/index';
 import NewRequest from 'components/Sidebar/NewRequest/index';
 import GradientCloseButton from './GradientCloseButton';
 import { flattenItems } from 'utils/collections/index';
@@ -734,6 +735,7 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
 
 function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, tabIndex, isActive, showNewRequestShortcut, onNewRequest, collection, dispatch, dropdownContainerRef }) {
   const [showCloneRequestModal, setShowCloneRequestModal] = useState(false);
+  const [showRenameRequestModal, setShowRenameRequestModal] = useState(false);
   const getKeybindingDisplayText = useKeybindingDisplayText();
 
   // Returns the tab-label's position for dropdown positioning.
@@ -851,6 +853,14 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
       label: 'Clone Request',
       onClick: () => setShowCloneRequestModal(true)
     },
+    // Hidden for transient requests: the rename dialog saves first, which would open the Save location dialog
+    ...(!currentTabItem || isItemTransientRequest(currentTabItem)
+      ? []
+      : [{
+          id: 'rename-request',
+          label: 'Rename Request',
+          onClick: () => setShowRenameRequestModal(true)
+        }]),
     {
       id: 'revert-changes',
       label: 'Revert Changes',
@@ -914,6 +924,14 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
           item={currentTabItem}
           collectionUid={collection.uid}
           onClose={() => setShowCloneRequestModal(false)}
+        />
+      )}
+
+      {showRenameRequestModal && (
+        <RenameCollectionItem
+          item={currentTabItem}
+          collectionUid={collection.uid}
+          onClose={() => setShowRenameRequestModal(false)}
         />
       )}
 
