@@ -5,10 +5,11 @@ import Modal from 'components/Modal';
 import { useDispatch, useSelector } from 'react-redux';
 import { isItemAFolder } from 'utils/tabs';
 import { getItemTypeLabel } from 'utils/collections';
-import { renameItem, saveRequest, closeTabs } from 'providers/ReduxStore/slices/collections/actions';
+import { saveAndRenameItem, closeTabs } from 'providers/ReduxStore/slices/collections/actions';
 import path from 'utils/common/path';
 import { IconArrowBackUp, IconEdit, IconCaretDown } from '@tabler/icons';
-import { sanitizeName, validateName, validateNameError } from 'utils/common/regex';
+import { sanitizeName } from 'utils/common/regex';
+import { getItemNameError, getItemFilenameError } from 'utils/collections/rename';
 import toast from 'react-hot-toast';
 import Help from 'components/Help';
 import PathDisplay from 'components/PathDisplay';
@@ -40,27 +41,21 @@ const RenameCollectionItem = ({ collectionUid, item, onClose }) => {
     },
     validationSchema: Yup.object({
       name: Yup.string()
-        .min(1, 'must be at least 1 character')
-        .max(255, 'must be 255 characters or less')
-        .required('name is required'),
+        .test('is-valid-item-name', function (value) {
+          const error = getItemNameError(value);
+          return error ? this.createError({ message: error }) : true;
+        }),
       filename: Yup.string()
-        .min(1, 'must be at least 1 character')
-        .max(255, 'must be 255 characters or less')
-        .required('name is required')
-        .test('is-valid-name', function (value) {
-          const isValid = validateName(value);
-          return isValid ? true : this.createError({ message: validateNameError(value) });
+        .test('is-valid-item-filename', function (value) {
+          const error = getItemFilenameError(value);
+          return error ? this.createError({ message: error }) : true;
         })
-        .test('not-reserved', `The file names "collection" and "folder" are reserved in bruno`, (value) => !['collection', 'folder'].includes(value))
     }),
     onSubmit: async (values) => {
       // if there is unsaved changes in the request,
       // save them before renaming the request
       if ((item.name === values.name) && (itemFilename === values.filename)) {
         return;
-      }
-      if (!isFolder && item.draft) {
-        await dispatch(saveRequest(item.uid, collectionUid, true));
       }
       const { name: newName, filename: newFilename } = values;
       try {
@@ -72,13 +67,16 @@ const RenameCollectionItem = ({ collectionUid, item, onClose }) => {
         if (itemFilename !== newFilename) {
           renameConfig['newFilename'] = newFilename;
         }
-        await dispatch(renameItem(renameConfig));
+        await dispatch(saveAndRenameItem(renameConfig));
         if (isFolder) {
           dispatch(closeTabs({ tabUids: [item.uid] }));
         }
         onClose();
       } catch (error) {
-        toast.error(error.message || 'An error occurred while renaming');
+        // a failed save has already shown its own toast
+        if (error.renameStep !== 'save') {
+          toast.error(error.message || 'An error occurred while renaming');
+        }
       }
     }
   });
