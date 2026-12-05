@@ -22,6 +22,7 @@ import {
   isItemAFolder,
   refreshUidsInItem,
   isItemARequest,
+  isItemTransientRequest,
   getAllVariables,
   transformRequestToSaveToFilesystem,
   transformCollectionRootToSave,
@@ -110,6 +111,7 @@ import {
   isCollectionItemCollapsed
 } from 'utils/collections/index';
 import { sanitizeName } from 'utils/common/regex';
+import { getItemNameError, getItemFilenameError } from 'utils/collections/rename';
 import { applyScriptEnvVars, getScriptModifiedKeys, writesCollidingSecrets, DUPLICATE_SECRET_NAMES_ERROR } from 'utils/environments';
 import { getInvalidVariableNames, invalidVariableNamesError } from 'utils/common/variables';
 import { safeParseJSON, safeStringifyJSON } from 'utils/common/index';
@@ -899,6 +901,54 @@ export const renameItem
           })
           .catch((err) => reject(err));
       });
+    };
+
+/**
+ * Rename a request or folder after saving its unsaved changes (requests only), so the rename
+ * never drops them. Shared by the rename dialog and the request name header.
+ * `newFilename` is optional; leave it out to keep the file where it is.
+ * A failed save rejects with `renameStep === 'save'`; saveRequest has already shown its own toast.
+ */
+export const saveAndRenameItem
+  = ({ newName, newFilename, itemUid, collectionUid }) =>
+    async (dispatch, getState) => {
+      const collection = findCollectionByUid(getState().collections.collections, collectionUid);
+      if (!collection) {
+        throw new Error('Collection not found');
+      }
+
+      const item = findItemInCollection(collection, itemUid);
+      if (!item) {
+        throw new Error('Unable to locate item');
+      }
+
+      // Saving a scratch request opens the "save to a collection" dialog instead of saving in place
+      if (isItemTransientRequest(item)) {
+        throw new Error('A request that is not saved yet cannot be renamed');
+      }
+
+      const validationError = getItemNameError(newName)
+        || (newFilename !== undefined ? getItemFilenameError(newFilename) : null);
+      if (validationError) {
+        throw new Error(validationError);
+      }
+
+      if (!isItemAFolder(item) && item.draft) {
+        try {
+          await dispatch(saveRequest(itemUid, collectionUid, true));
+        } catch (err) {
+          const saveError = err instanceof Error ? err : new Error('Failed to save request');
+          saveError.renameStep = 'save';
+          throw saveError;
+        }
+      }
+
+      await dispatch(renameItem({
+        itemUid,
+        collectionUid,
+        newName,
+        ...(newFilename !== undefined ? { newFilename } : {})
+      }));
     };
 
 export const cloneItem = (newName, newFilename, itemUid, collectionUid) => (dispatch, getState) => {

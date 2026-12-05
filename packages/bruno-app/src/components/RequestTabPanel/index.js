@@ -11,6 +11,7 @@ import { findItemInCollection, findItemInCollectionByPathname, areItemsLoading }
 import { cancelRequest, sendRequest } from 'providers/ReduxStore/slices/collections/actions';
 import { updateGqlDocsOpen } from 'providers/ReduxStore/slices/tabs';
 import RequestNotFound from './RequestNotFound';
+import RequestNameHeader from './RequestNameHeader';
 import QueryUrl from 'components/RequestPane/QueryUrl/index';
 import GrpcQueryUrl from 'components/RequestPane/GrpcQueryUrl/index';
 import NetworkError from 'components/ResponsePane/NetworkError';
@@ -708,7 +709,8 @@ const RequestTabPanel = () => {
         className={`flex flex-col flex-grow relative ${dragging ? 'dragging' : ''} ${isVerticalLayout ? 'vertical-layout' : ''
         } ${requestPaneCollapsed ? 'request-collapsed' : ''} ${responsePaneCollapsed ? 'response-collapsed' : ''}`}
       >
-        <div className="query-url-wrapper pt-3 pb-4 px-4">
+        <div className="query-url-wrapper pt-2 pb-4 px-4">
+          <RequestNameHeader key={item.uid} item={item} collection={collection} />
           {renderQueryUrl()}
         </div>
         <section ref={mainSectionRef} className={`main flex ${isVerticalLayout ? 'flex-col' : ''} flex-grow relative overflow-auto`}>
