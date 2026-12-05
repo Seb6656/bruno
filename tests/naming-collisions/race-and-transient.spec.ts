@@ -64,7 +64,7 @@ test.describe('Naming collisions - save transient request', () => {
     await createRequest(page, 'login', 'Transient Save'); // login.bru already exists
     await createTransientRequest(page); // Untitled draft
 
-    await saveTransientRequestAs(page, 'login'); // save the draft as the already-taken name
+    await saveTransientRequestAs(page, 'login', { collectionName: 'Transient Save' }); // save the draft as the already-taken name
 
     await test.step('Two "login" entries; filesystem name silently suffixed', async () => {
       await expect(sidebar.itemByName('login')).toHaveCount(2);
@@ -82,7 +82,7 @@ test.describe('Naming collisions - save transient request', () => {
     await createRequest(page, 'login', 'Transient Open', { method: 'POST' });
     await createTransientRequest(page); // Untitled draft (GET)
 
-    await saveTransientRequestAs(page, 'login'); // collides with login.bru -> writes login 1.bru
+    await saveTransientRequestAs(page, 'login', { collectionName: 'Transient Open' }); // collides with login.bru -> writes login 1.bru
 
     await test.step('The opened tab is the freshly-saved request (GET), not the pre-existing "login" (POST)', async () => {
       await expect(tabs.activeRequestTab()).toContainText('login');

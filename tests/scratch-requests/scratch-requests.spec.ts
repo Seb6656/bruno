@@ -1,5 +1,5 @@
 import { test, expect, Page } from '../../playwright';
-import { fillRequestUrl, sendRequest, clickResponseAction, createCollection, closeAllCollections, closeAllTabs } from '../utils/page';
+import { chooseSaveLocation, fillRequestUrl, sendRequest, clickResponseAction, createCollection, closeAllCollections, closeAllTabs } from '../utils/page';
 import { buildCommonLocators } from '../utils/page/locators';
 
 test.describe.serial('Scratch Requests', () => {
@@ -178,7 +178,7 @@ test.describe.serial('Scratch Requests', () => {
     });
 
     await test.step('Fill in save dialog', async () => {
-      // Wait for save modal to appear - scratch requests show "Select Collection" first
+      // Wait for save modal to appear
       const saveModal = page.locator('.bruno-modal-card');
       await expect(saveModal).toBeVisible({ timeout: 5000 });
 
@@ -187,13 +187,9 @@ test.describe.serial('Scratch Requests', () => {
       await requestNameInput.clear();
       await requestNameInput.fill('Saved Scratch Request');
 
-      // Select the target collection from the list (this transitions from "Select Collection" to "Save Request")
-      const collectionSelector = saveModal.locator('.collection-item').filter({ hasText: 'scratch-save-test' });
-      await collectionSelector.click();
-
-      // Wait for the modal to transition to "Save Request" state (Save button becomes visible)
+      // Pick the target collection from the list (Save appears once inside a collection)
+      await chooseSaveLocation(page, { collectionName: 'scratch-save-test' });
       const saveButton = saveModal.getByRole('button', { name: 'Save' });
-      await expect(saveButton).toBeVisible({ timeout: 5000 });
 
       // Click Save button
       await saveButton.click();

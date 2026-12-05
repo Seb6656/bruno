@@ -1,5 +1,5 @@
 import { test, expect } from '../../playwright';
-import { createTransientRequest, fillRequestUrl, closeAllCollections, createCollection, sendRequest, clickResponseAction, selectRequestPaneTab } from '../utils/page';
+import { chooseSaveLocation, createTransientRequest, fillRequestUrl, closeAllCollections, createCollection, sendRequest, clickResponseAction, selectRequestPaneTab } from '../utils/page';
 import { buildCommonLocators } from '../utils/page/locators';
 
 const saveShortcut = process.platform === 'darwin' ? 'Meta+s' : 'Control+s';
@@ -135,6 +135,8 @@ test.describe.serial('Transient Requests', () => {
       await expect(saveModal).toBeVisible({ timeout: 5000 });
 
       // Fill in request name
+      await chooseSaveLocation(page, { collectionName: 'transient-requests-test' });
+
       const requestNameInput = saveModal.locator('#request-name');
       await requestNameInput.clear();
       await requestNameInput.fill('Saved HTTP Request');
@@ -180,6 +182,8 @@ test.describe.serial('Transient Requests', () => {
     await test.step('Fill in save dialog', async () => {
       const saveModal = page.locator('.bruno-modal-card').filter({ hasText: 'Save Request' });
       await expect(saveModal).toBeVisible({ timeout: 5000 });
+
+      await chooseSaveLocation(page, { collectionName: 'transient-requests-test' });
 
       const requestNameInput = saveModal.locator('#request-name');
       await requestNameInput.clear();

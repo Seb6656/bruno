@@ -1,5 +1,5 @@
 import { test, expect } from '../../playwright';
-import { createCollection, createTransientRequest, fillRequestUrl, closeAllCollections } from '../utils/page';
+import { chooseSaveLocation, createCollection, createTransientRequest, fillRequestUrl, closeAllCollections } from '../utils/page';
 import { buildCommonLocators } from '../utils/page/locators';
 
 test.describe('Transient Requests - Quit Flow', () => {
@@ -30,6 +30,8 @@ test.describe('Transient Requests - Quit Flow', () => {
     await test.step('Save transient request using existing Save Request flow', async () => {
       const saveTransientModal = page.locator('.bruno-modal-card').filter({ hasText: 'Save Request' });
       await expect(saveTransientModal).toBeVisible({ timeout: 10000 });
+
+      await chooseSaveLocation(page, { collectionName: 'transient-quit-flow-test' });
 
       const requestNameInput = saveTransientModal.locator('#request-name');
       await requestNameInput.clear();

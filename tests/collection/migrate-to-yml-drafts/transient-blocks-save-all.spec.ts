@@ -3,6 +3,7 @@ import path from 'path';
 import { test, expect } from '../../../playwright';
 import {
   buildCommonLocators,
+  chooseSaveLocation,
   closeAllCollections,
   createCollection,
   createTransientRequest,
@@ -51,6 +52,8 @@ test.describe('Migrate to YML — a transient request blocks Save All until it i
 
       const saveTransientModal = page.locator('.bruno-modal-card').filter({ hasText: 'Save Request' });
       await expect(saveTransientModal).toBeVisible({ timeout: 10000 });
+
+      await chooseSaveLocation(page, { collectionName });
 
       const nameInput = saveTransientModal.locator('#request-name');
       await nameInput.clear();

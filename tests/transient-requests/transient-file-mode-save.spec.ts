@@ -53,7 +53,7 @@ const defineFileModeSaveSuite = (format: CollectionFormat) => {
 
       await test.step('Save via shortcut and confirm the transient modal', async () => {
         await page.keyboard.press(saveShortcut);
-        await saveTransientViaModal(page, 'Saved From File Mode');
+        await saveTransientViaModal(page, 'Saved From File Mode', { collectionName });
       });
 
       await test.step('Saved request keeps the file-mode edit', async () => {
@@ -78,7 +78,7 @@ const defineFileModeSaveSuite = (format: CollectionFormat) => {
         await locators.tabs.closeTab('Untitled').click({ force: true });
         await expect(locators.modal.byTitle('Unsaved changes')).toBeVisible({ timeout: 10000 });
         await locators.modal.button('Save').click();
-        await saveTransientViaModal(page, 'Saved From Close X');
+        await saveTransientViaModal(page, 'Saved From Close X', { collectionName });
       });
 
       await test.step('Saved request keeps the file-mode edit', async () => {
@@ -105,7 +105,7 @@ const defineFileModeSaveSuite = (format: CollectionFormat) => {
         await page.keyboard.press(closeTabShortcut);
         await expect(locators.modal.byTitle('Unsaved changes')).toBeVisible({ timeout: 10000 });
         await locators.modal.button('Save').click();
-        await saveTransientViaModal(page, 'Saved From Close Shortcut');
+        await saveTransientViaModal(page, 'Saved From Close Shortcut', { collectionName });
       });
 
       await test.step('Saved request keeps the file-mode edit', async () => {
@@ -130,7 +130,7 @@ const defineFileModeSaveSuite = (format: CollectionFormat) => {
       await test.step('Press save while focused INSIDE the editor -> transient modal opens', async () => {
         await locators.fileMode.editor().click();
         await page.keyboard.press(saveShortcut);
-        await saveTransientViaModal(page, 'Saved From Editor Shortcut');
+        await saveTransientViaModal(page, 'Saved From Editor Shortcut', { collectionName });
       });
 
       await test.step('Saved request keeps the file-mode edit', async () => {
@@ -151,7 +151,7 @@ const defineFileModeSaveSuite = (format: CollectionFormat) => {
 
       await test.step('Save via shortcut and confirm the transient modal', async () => {
         await page.keyboard.press(saveShortcut);
-        await saveTransientViaModal(page, 'Saved From Code Mode');
+        await saveTransientViaModal(page, 'Saved From Code Mode', { collectionName });
       });
 
       await test.step('Saved request keeps the code-mode edit (regression guard)', async () => {
