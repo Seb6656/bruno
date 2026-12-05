@@ -1,8 +1,8 @@
 import styled from 'styled-components';
 
-// TUNING KNOBS: look of the request name header above the URL bar. Change these to try other
-// sizes (13px / 14px / 16px for the name) or weights (500 medium, 600 semibold, 700 bold).
-export const REQUEST_NAME_FONT_SIZE = '14px';
+// TUNING KNOBS: look of the request name header above the URL bar. The whole line is one size and
+// only the weight sets the name apart (500 medium, 600 semibold, 700 bold).
+export const REQUEST_NAME_FONT_SIZE = '12px';
 export const REQUEST_NAME_FONT_WEIGHT = 600;
 export const REQUEST_LOCATION_FONT_SIZE = '12px';
 
