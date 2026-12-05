@@ -1,4 +1,4 @@
-import { isItemAFolder, isItemARequest } from './index';
+import { isItemAFolder, isItemARequest, getLevelItemsInSidebarOrder } from './index';
 
 const normalizeSearchText = (searchText = '') => searchText.trim().toLowerCase();
 
@@ -68,4 +68,40 @@ export const getSidebarSearchMatch = (item, searchText = '', ancestorMatched = f
   const showAll = ancestorMatched || doesNameMatchSearchText(item?.name, searchText);
   const isVisible = showAll || hasMatchingDescendant(item?.items, searchText);
   return { isVisible, showAll };
+};
+
+/**
+ * Flat search over a workspace's collections, for pickers that need to jump straight to a place.
+ *
+ * Order: collections in the order given; each matching collection comes first, followed by its
+ * matching folders depth-first in sidebar order (so a folder always follows its collection and
+ * siblings read like the sidebar). Transient folders are skipped. Folders of collections that are
+ * not loaded (`items: []`) cannot be found, those collections match by name only.
+ * An empty (or whitespace-only) query returns [].
+ *
+ * @returns {{ type: 'collection' | 'folder', collection: object, folder?: object, pathNames: string[] }[]}
+ */
+export const searchCollectionsAndFolders = (collections = [], searchText = '') => {
+  if (!normalizeSearchText(searchText)) return [];
+
+  const results = [];
+
+  const visitFolders = (collection, items, ancestorNames) => {
+    getLevelItemsInSidebarOrder(items).folders.forEach((folder) => {
+      const pathNames = [...ancestorNames, folder.name];
+      if (doesNameMatchSearchText(folder.name, searchText)) {
+        results.push({ type: 'folder', collection, folder, pathNames });
+      }
+      visitFolders(collection, folder.items, pathNames);
+    });
+  };
+
+  collections.forEach((collection) => {
+    if (doesNameMatchSearchText(collection.name, searchText)) {
+      results.push({ type: 'collection', collection, pathNames: [collection.name] });
+    }
+    visitFolders(collection, collection.items, [collection.name]);
+  });
+
+  return results;
 };

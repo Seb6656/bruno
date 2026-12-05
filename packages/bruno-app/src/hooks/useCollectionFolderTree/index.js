@@ -1,167 +1,40 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { isItemAFolder } from 'utils/collections';
-import { sortByNameThenSequence } from 'utils/common/index';
-import filter from 'lodash/filter';
+import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { findCollectionByUid } from 'utils/collections';
+import {
+  findCollectionByUid,
+  findItemInCollection,
+  getLevelItemsInSidebarOrder,
+  getTreePathFromCollectionToItem,
+  isItemAFolder
+} from 'utils/collections';
 
-const buildTree = (items) => {
-  const tree = {};
+const EMPTY_LEVEL = { folder: null, folders: [], requests: [], breadcrumbs: [] };
 
-  if (!items || items.length === 0) {
-    return tree;
-  }
-
-  const folders = filter(items, (i) => isItemAFolder(i) && !i.isTransient);
-  const sortedFolders = sortByNameThenSequence(folders);
-
-  for (const folder of sortedFolders) {
-    tree[folder.name] = {
-      uid: folder.uid,
-      name: folder.name,
-      item: folder,
-      children: folder.items && folder.items.length > 0 ? buildTree(folder.items) : {}
-    };
-  }
-
-  return tree;
-};
-
-const findFolderByUidInTree = (tree, uid) => {
-  for (const folderName in tree) {
-    const folder = tree[folderName];
-    if (folder.uid === uid) {
-      return folder;
-    }
-    if (folder.children && Object.keys(folder.children).length > 0) {
-      const found = findFolderByUidInTree(folder.children, uid);
-      if (found) return found;
-    }
-  }
-  return null;
-};
-
-const getFoldersAtPath = (tree, path) => {
-  if (path.length === 0) {
-    return Object.values(tree).map((folder) => folder.item);
-  }
-
-  let currentTree = tree;
-  for (const folderUid of path) {
-    const folder = findFolderByUidInTree(currentTree, folderUid);
-    if (folder && folder.children) {
-      currentTree = folder.children;
-    } else {
-      return [];
-    }
-  }
-
-  return Object.values(currentTree).map((folder) => folder.item);
-};
-
-const useCollectionFolderTree = (collectionUid) => {
+/**
+ * What a collection (or one of its folders) contains, derived from Redux.
+ * Folders and requests are in sidebar order and never include transient items.
+ * An unknown `folderUid` falls back to the collection root.
+ *
+ * @returns {{ folder: object|null, folders: object[], requests: object[], breadcrumbs: {uid: string, name: string}[] }}
+ *   `breadcrumbs` is the folder chain from the collection root down to `folderUid` (inclusive).
+ */
+const useCollectionFolderTree = (collectionUid, folderUid = null) => {
   const collection = useSelector((state) => findCollectionByUid(state.collections.collections, collectionUid));
-  const [currentFolderPath, setCurrentFolderPath] = useState([]);
-  const [selectedFolderUid, setSelectedFolderUid] = useState(null);
 
-  const tree = useMemo(() => {
-    if (!collection || !collection.items) {
-      return {};
-    }
-    return buildTree(collection.items);
-  }, [collection]);
-
-  const currentFolders = useMemo(() => {
-    return getFoldersAtPath(tree, currentFolderPath);
-  }, [tree, currentFolderPath]);
-
-  const breadcrumbs = useMemo(() => {
-    if (currentFolderPath.length === 0) {
-      return [];
+  return useMemo(() => {
+    if (!collection) {
+      return EMPTY_LEVEL;
     }
 
-    const breadcrumbParts = [];
-    let currentTree = tree;
+    const found = folderUid ? findItemInCollection(collection, folderUid) : null;
+    const folder = found && isItemAFolder(found) ? found : null;
+    const { folders, requests } = getLevelItemsInSidebarOrder(folder ? folder.items : collection.items);
+    const breadcrumbs = folder
+      ? getTreePathFromCollectionToItem(collection, folder).map(({ uid, name }) => ({ uid, name }))
+      : [];
 
-    for (const folderUid of currentFolderPath) {
-      const folder = findFolderByUidInTree(currentTree, folderUid);
-      if (folder) {
-        breadcrumbParts.push({
-          uid: folder.uid,
-          name: folder.name
-        });
-        currentTree = folder.children;
-      }
-    }
-
-    return breadcrumbParts;
-  }, [tree, currentFolderPath]);
-
-  const navigateIntoFolder = useCallback((folderUid) => {
-    setCurrentFolderPath((prev) => [...prev, folderUid]);
-    setSelectedFolderUid(folderUid);
-  }, []);
-
-  const goBack = useCallback(() => {
-    setCurrentFolderPath((prev) => {
-      if (prev.length > 0) {
-        return prev.slice(0, -1);
-      }
-      return prev;
-    });
-    setSelectedFolderUid(null);
-  }, []);
-
-  const navigateToRoot = useCallback(() => {
-    setCurrentFolderPath([]);
-    setSelectedFolderUid(null);
-  }, []);
-
-  const navigateToBreadcrumb = useCallback((index) => {
-    setCurrentFolderPath((prev) => prev.slice(0, index + 1));
-    setSelectedFolderUid(null);
-  }, []);
-
-  const getCurrentParentFolder = useCallback(() => {
-    if (currentFolderPath.length === 0) {
-      return null;
-    }
-    const lastFolderUid = currentFolderPath[currentFolderPath.length - 1];
-    const folder = findFolderByUidInTree(tree, lastFolderUid);
-    return folder ? folder.item : null;
-  }, [tree, currentFolderPath]);
-
-  const getCurrentSelectedFolder = useCallback(() => {
-    if (selectedFolderUid) {
-      const folder = findFolderByUidInTree(tree, selectedFolderUid);
-      return folder ? folder.item : null;
-    }
-    return null;
-  }, [tree, selectedFolderUid]);
-
-  const reset = useCallback(() => {
-    setCurrentFolderPath([]);
-    setSelectedFolderUid(null);
-  }, []);
-
-  useEffect(() => {
-    reset();
-  }, [collectionUid, reset]);
-
-  return {
-    currentFolders,
-    breadcrumbs,
-    selectedFolderUid,
-    setSelectedFolderUid,
-    navigateIntoFolder,
-    goBack,
-    navigateToRoot,
-    navigateToBreadcrumb,
-    getCurrentParentFolder,
-    getCurrentSelectedFolder,
-    reset,
-    isAtRoot: currentFolderPath.length === 0
-  };
+    return { folder, folders, requests, breadcrumbs };
+  }, [collection, folderUid]);
 };
 
 export default useCollectionFolderTree;

@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { expect, Page, test } from '../../../playwright';
+import { buildSaveLocationLocators, chooseSaveLocation } from './save-location-picker';
 
 const findShortcut = process.platform === 'darwin' ? 'Meta+f' : 'Control+f';
 
@@ -78,25 +79,20 @@ export const setFileModeRaw = async (page: Page, content: string) => {
   });
 };
 
-// Fill and submit the transient "Save Request" modal. When the active collection is a scratch
-// collection the modal opens on a "Select Collection" step first; pass `collectionName` to pick
-// the target and advance to the name form.
+// Fill and submit the transient "Save Request" modal. The modal always opens on the collection
+// list, so `collectionName` (plus optional `folderPath`) picks where to save before submitting.
 export const saveTransientViaModal = async (
   page: Page,
   requestName: string,
-  options: { collectionName?: string } = {}
+  options: { collectionName: string; folderPath?: string[] }
 ) => {
   await test.step(`Save transient request as "${requestName}"`, async () => {
-    const { transientSaveModal } = buildFileModeLocators(page);
-    await transientSaveModal.card().waitFor({ state: 'visible' });
+    const save = buildSaveLocationLocators(page);
+    await save.modal().waitFor({ state: 'visible' });
 
-    if (options.collectionName && (await transientSaveModal.title().textContent()) === 'Select Collection') {
-      await transientSaveModal.collectionOption(options.collectionName).click();
-      await expect(transientSaveModal.nameInput()).toBeVisible();
-    }
-
-    await transientSaveModal.nameInput().fill(requestName);
-    await transientSaveModal.saveButton().click();
+    await chooseSaveLocation(page, options);
+    await save.nameInput().fill(requestName);
+    await save.saveButton().click();
   });
 };
 

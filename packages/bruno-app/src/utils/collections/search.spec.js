@@ -1,4 +1,4 @@
-import { doesNameMatchSearchText, getSearchMatchSegments, getSidebarSearchMatch } from './search';
+import { doesNameMatchSearchText, getSearchMatchSegments, getSidebarSearchMatch, searchCollectionsAndFolders } from './search';
 
 const createRequest = (name, props = {}) => ({
   uid: name,
@@ -160,5 +160,60 @@ describe('getSearchMatchSegments', () => {
         expect(hasMatch).toBe(doesNameMatchSearchText(n, q));
       });
     });
+  });
+});
+
+describe('searchCollectionsAndFolders', () => {
+  const billing = {
+    uid: 'c1',
+    name: 'Billing API',
+    items: [
+      createFolder('Refunds', [createFolder('Partial'), createRequest('Get refund')]),
+      createFolder('Invoices'),
+      createFolder('Temp refunds', [], { isTransient: true })
+    ]
+  };
+  const users = { uid: 'c2', name: 'Users API', items: [createFolder('Admin')] };
+  const unloaded = { uid: 'pending-x', name: 'Archive Refunds', items: [] };
+
+  it('returns nothing for an empty query', () => {
+    expect(searchCollectionsAndFolders([billing], '')).toEqual([]);
+    expect(searchCollectionsAndFolders([billing], '   ')).toEqual([]);
+  });
+
+  it('matches a collection by name, case-insensitively', () => {
+    const results = searchCollectionsAndFolders([billing, users], 'BILLING');
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ type: 'collection', collection: billing, pathNames: ['Billing API'] });
+  });
+
+  it('matches a nested folder with its full path', () => {
+    const results = searchCollectionsAndFolders([billing, users], 'partial');
+    expect(results).toHaveLength(1);
+    expect(results[0].type).toBe('folder');
+    expect(results[0].collection).toBe(billing);
+    expect(results[0].folder.name).toBe('Partial');
+    expect(results[0].pathNames).toEqual(['Billing API', 'Refunds', 'Partial']);
+  });
+
+  it('returns no results when nothing matches', () => {
+    expect(searchCollectionsAndFolders([billing, users], 'zzz')).toEqual([]);
+  });
+
+  it('matches an unloaded collection by name only', () => {
+    const results = searchCollectionsAndFolders([unloaded], 'refunds');
+    expect(results.map((r) => r.type)).toEqual(['collection']);
+  });
+
+  it('excludes transient folders and never matches requests', () => {
+    const results = searchCollectionsAndFolders([billing], 'refund');
+    expect(results.map((r) => r.pathNames.join(' > '))).toEqual(['Billing API > Refunds']);
+  });
+
+  it('orders collections as given, each followed by its folders in sidebar order', () => {
+    const results = searchCollectionsAndFolders([billing, unloaded, users], 'api');
+    expect(results.map((r) => r.pathNames.join(' > '))).toEqual(['Billing API', 'Users API']);
+    const all = searchCollectionsAndFolders([billing], 'i');
+    expect(all.map((r) => r.pathNames[r.pathNames.length - 1])).toEqual(['Billing API', 'Invoices', 'Partial']);
   });
 });

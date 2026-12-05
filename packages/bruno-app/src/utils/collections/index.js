@@ -983,6 +983,15 @@ export const sortItemsBySidebarOrder = (items = []) => {
   );
 };
 
+/**
+ * The folders and requests directly inside a collection/folder `items` list, ordered like the
+ * Sidebar: folders by `sortByNameThenSequence`, requests by `seq`. Transient items are excluded.
+ */
+export const getLevelItemsInSidebarOrder = (items = []) => ({
+  folders: sortByNameThenSequence(filter(items, (i) => isItemAFolder(i) && !i.isTransient)),
+  requests: filter(items, (i) => isItemARequest(i) && !i.isTransient).sort((a, b) => a.seq - b.seq)
+});
+
 export const humanizeRequestBodyMode = (mode) => {
   let label = 'No Body';
   switch (mode) {

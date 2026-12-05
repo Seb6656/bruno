@@ -8,6 +8,7 @@ import { buildCommonLocators, buildResponseErrorsLocators, buildGrpcCommonLocato
 import { waitForCollectionMount } from './mounting';
 import { buildPreferencesLocators, openPreferences, selectPreferencesTab } from './preferences';
 import { EmptyStateRequestType, revealFolderRow } from './sidebar';
+import { chooseSaveLocation } from './save-location-picker';
 
 type SandboxMode = 'safe' | 'developer';
 
@@ -4129,8 +4130,8 @@ const setTextBody = async (page: Page, value: string) => {
 };
 
 // Save the active transient (untitled) request via the Save modal, giving it a
-// display name. Waits for the modal to open and close.
-const saveTransientRequestAs = async (page: Page, name: string) => {
+// display name, in `location` (the dialog always starts on the collection list). Waits for the modal to open and close.
+const saveTransientRequestAs = async (page: Page, name: string, location: { collectionName: string; folderPath?: string[] }) => {
   await test.step(`Save transient request as "${name}"`, async () => {
     const { sidebar } = buildCommonLocators(page);
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -4138,6 +4139,7 @@ const saveTransientRequestAs = async (page: Page, name: string) => {
 
     await page.keyboard.press(`${modifier}+s`);
     await dialog.waitFor({ state: 'visible' });
+    await chooseSaveLocation(page, location);
     await sidebar.saveRequestModal.nameInput().clear();
     await sidebar.saveRequestModal.nameInput().fill(name);
     await dialog.getByRole('button', { name: 'Save' }).click();
