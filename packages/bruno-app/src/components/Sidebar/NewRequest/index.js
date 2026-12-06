@@ -1,17 +1,16 @@
 import React, { useRef, useEffect, useCallback, forwardRef, useState } from 'react';
-import get from 'lodash/get';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import toast from 'react-hot-toast';
-import path from 'utils/common/path';
-import { uuid } from 'utils/common';
+import { normalizePath } from 'utils/common/path';
 import Modal from 'components/Modal';
-import { useDispatch, useSelector } from 'react-redux';
-import { newEphemeralHttpRequest } from 'providers/ReduxStore/slices/collections';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { newHttpRequest, newGrpcRequest, newWsRequest } from 'providers/ReduxStore/slices/collections/actions';
-import { addTab } from 'providers/ReduxStore/slices/tabs';
 import HttpMethodSelector from 'components/RequestPane/QueryUrl/HttpMethodSelector';
-import { getDefaultRequestPaneTab } from 'utils/collections';
+import { findItemInCollection } from 'utils/collections';
+import { DEFAULT_COLLECTION_FORMAT } from 'utils/common/constants';
+import CollectionLocationPicker from 'components/CollectionLocationPicker';
+import { getPresetDefaults } from './presets';
 import { getRequestFromCurlCommand } from 'utils/curl';
 import { IconArrowBackUp, IconCaretDown, IconEdit } from '@tabler/icons';
 import { sanitizeName, validateName, validateNameError } from 'utils/common/regex';
@@ -24,18 +23,43 @@ import SingleLineEditor from 'components/SingleLineEditor/index';
 import { useTheme } from 'styled-components';
 import Button from 'ui/Button';
 
-const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
+const FORM_ID = 'new-request-form';
+
+// `collectionUid` / `item` (a folder) only choose where the location picker starts; the request is
+// created wherever the picker points when the form is submitted.
+const NewRequest = ({ collectionUid, item, onClose }) => {
   const dispatch = useDispatch();
   const inputRef = useRef();
 
   const storedTheme = useTheme();
 
-  const collection = useSelector((state) => state.collections.collections?.find((c) => c.uid === collectionUid));
-  const collectionPresets = get(
-    collection,
-    collection?.draft?.brunoConfig ? 'draft.brunoConfig.presets' : 'brunoConfig.presets',
-    {}
+  const store = useStore();
+  const initialCollection = useSelector((state) =>
+    collectionUid ? state.collections.collections?.find((c) => c.uid === collectionUid) : null
   );
+  // { collectionPathname, folderUid } from the picker, null while it shows the collection list
+  const [location, setLocation] = useState(() =>
+    initialCollection
+      ? { collectionPathname: initialCollection.pathname, folderUid: item ? item.uid : null }
+      : null
+  );
+
+  const targetCollection = useSelector((state) =>
+    location
+      ? state.collections.collections?.find((c) => normalizePath(c.pathname) === normalizePath(location.collectionPathname))
+      : null
+  );
+  const targetFolder = targetCollection && location.folderUid
+    ? findItemInCollection(targetCollection, location.folderUid)
+    : null;
+
+  // The collection whose presets last pre-filled the form, and what they pre-filled. Moving the
+  // picker into another collection re-applies presets only to fields still holding these values.
+  const initialPresets = getPresetDefaults(targetCollection);
+  const prefillRef = useRef({
+    collectionPathname: targetCollection ? normalizePath(targetCollection.pathname) : null,
+    ...initialPresets
+  });
   const [curlRequestTypeDetected, setCurlRequestTypeDetected] = useState(null);
   const [showFilesystemName, toggleShowFilesystemName] = useState(false);
 
@@ -76,41 +100,12 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
 
   const [isEditing, toggleEditing] = useState(false);
 
-  const getRequestType = (collectionPresets) => {
-    if (!collectionPresets || !collectionPresets.requestType) {
-      return 'http-request';
-    }
-
-    // Note: Why different labels for the same thing?
-    // http-request and graphql-request are used inside the app's json representation of a request
-    // http and graphql are used in Bru DSL as well as collection exports
-    // We need to eventually standardize the app's DSL to use the same labels as bru DSL
-    if (collectionPresets.requestType === 'http') {
-      return 'http-request';
-    }
-
-    if (collectionPresets.requestType === 'graphql') {
-      return 'graphql-request';
-    }
-
-    if (collectionPresets.requestType === 'grpc') {
-      return 'grpc-request';
-    }
-
-    if (collectionPresets.requestType === 'ws') {
-      return 'ws-request';
-    }
-
-    return 'http-request';
-  };
-
   const formik = useFormik({
-    enableReinitialize: true,
     initialValues: {
       requestName: '',
       filename: '',
-      requestType: getRequestType(collectionPresets),
-      requestUrl: collectionPresets.requestUrl || '',
+      requestType: initialPresets.requestType,
+      requestUrl: initialPresets.requestUrl,
       requestMethod: 'GET',
       curlCommand: ''
     },
@@ -147,6 +142,10 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
       })
     }),
     onSubmit: (values) => {
+      if (!targetCollection) return;
+
+      const targetCollectionUid = targetCollection.uid;
+      const targetItemUid = location.folderUid || null;
       const isGrpcRequest = values.requestType === 'grpc-request';
       const isWsRequest = values.requestType === 'ws-request';
       const filename = values.filename;
@@ -158,8 +157,8 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
             filename: filename,
             requestType: values.requestType,
             requestUrl: values.requestUrl,
-            collectionUid: collection.uid,
-            itemUid: item ? item.uid : null
+            collectionUid: targetCollectionUid,
+            itemUid: targetItemUid
           })
         )
           .then(() => {
@@ -176,35 +175,11 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
           filename: filename,
           requestType: values.requestType,
           requestUrl: values.requestUrl,
-          collectionUid: collection.uid,
-          itemUid: item ? item.uid : null
+          collectionUid: targetCollectionUid,
+          itemUid: targetItemUid
         }))
           .then(() => {
             toast.success('New request created!');
-            onClose();
-          })
-          .catch((err) => toast.error(err ? err.message : 'An error occurred while adding the request'));
-      } else if (isEphemeral) {
-        const uid = uuid();
-        dispatch(
-          newEphemeralHttpRequest({
-            uid: uid,
-            requestName: values.requestName,
-            filename: filename,
-            requestType: values.requestType,
-            requestUrl: values.requestUrl,
-            requestMethod: values.requestMethod,
-            collectionUid: collectionUid
-          })
-        )
-          .then(() => {
-            dispatch(
-              addTab({
-                uid: uid,
-                collectionUid: collectionUid,
-                requestPaneTab: getDefaultRequestPaneTab({ type: values.requestType })
-              })
-            );
             onClose();
           })
           .catch((err) => toast.error(err ? err.message : 'An error occurred while adding the request'));
@@ -219,8 +194,8 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
             requestType: curlRequestTypeDetected,
             requestUrl: request.url,
             requestMethod: request.method,
-            collectionUid: collectionUid,
-            itemUid: item ? item.uid : null,
+            collectionUid: targetCollectionUid,
+            itemUid: targetItemUid,
             headers: request.headers,
             body: request.body,
             auth: request.auth,
@@ -240,8 +215,8 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
             requestType: values.requestType,
             requestUrl: values.requestUrl,
             requestMethod: values.requestMethod,
-            collectionUid: collectionUid,
-            itemUid: item ? item.uid : null
+            collectionUid: targetCollectionUid,
+            itemUid: targetItemUid
           })
         )
           .then(() => {
@@ -259,7 +234,29 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
     }
   }, [inputRef]);
 
-  const onSubmit = () => formik.handleSubmit();
+  const handleLocationChange = (nextLocation) => {
+    setLocation(nextLocation);
+    if (!nextLocation) return;
+
+    const nextCollection = store.getState().collections.collections?.find(
+      (c) => normalizePath(c.pathname) === normalizePath(nextLocation.collectionPathname)
+    );
+    if (!nextCollection) return;
+
+    const nextPathname = normalizePath(nextCollection.pathname);
+    const prefilled = prefillRef.current;
+    if (prefilled.collectionPathname === nextPathname) return;
+
+    // Follow the new collection's presets, but only for fields the user hasn't changed.
+    const nextPresets = getPresetDefaults(nextCollection);
+    if (formik.values.requestType === prefilled.requestType) {
+      formik.setFieldValue('requestType', nextPresets.requestType);
+    }
+    if (formik.values.requestUrl === prefilled.requestUrl) {
+      formik.setFieldValue('requestUrl', nextPresets.requestUrl);
+    }
+    prefillRef.current = { collectionPathname: nextPathname, ...nextPresets };
+  };
 
   const handlePaste = useCallback(
     (event) => {
@@ -298,9 +295,11 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
     }
   };
 
+  const collectionFormat = targetCollection?.format || DEFAULT_COLLECTION_FORMAT;
+
   const AdvancedOptions = forwardRef((props, ref) => {
     return (
-      <div ref={ref} className="flex mr-2 text-link cursor-pointer items-center">
+      <div ref={ref} className="flex text-link cursor-pointer items-center">
         <button className="btn-advanced" type="button">
           Options
         </button>
@@ -314,6 +313,7 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
       <StyledWrapper>
         <Modal size="md" title="New Request" hideFooter handleCancel={onClose}>
           <form
+            id={FORM_ID}
             className="bruno-form"
             onSubmit={formik.handleSubmit}
           >
@@ -476,12 +476,12 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
                       value={formik.values.filename || ''}
                       data-testid="file-name"
                     />
-                    <span className="absolute right-2 top-4 flex justify-center items-center file-extension">.{collection.format}</span>
+                    <span className="absolute right-2 top-4 flex justify-center items-center file-extension">.{collectionFormat}</span>
                   </div>
                 ) : (
                   <div className="relative flex flex-row gap-1 items-center justify-between">
                     <PathDisplay
-                      baseName={formik.values.filename ? `${formik.values.filename}.${collection.format}` : ''}
+                      baseName={formik.values.filename ? `${formik.values.filename}.${collectionFormat}` : ''}
                     />
                   </div>
                 )}
@@ -525,8 +525,8 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
                             }
                           });
                         }}
-                        collection={collection}
-                        item={item}
+                        collection={targetCollection}
+                        item={targetFolder}
                         variablesAutocomplete={true}
                       />
                     </div>
@@ -577,31 +577,39 @@ const NewRequest = ({ collectionUid, item, isEphemeral, onClose }) => {
                 ) : null}
               </div>
             )}
-            <div className="flex justify-between items-center mt-8 bruno-modal-footer">
-              <div className="flex advanced-options">
-                <Dropdown onCreate={onAdvancedDropdownCreate} icon={<AdvancedOptions />} placement="bottom-start">
-                  <div
-                    className="dropdown-item"
-                    key="show-filesystem-name"
-                    onClick={(e) => {
-                      advancedDropdownTippyRef.current.hide();
-                      toggleShowFilesystemName(!showFilesystemName);
-                    }}
-                  >
-                    {showFilesystemName ? 'Hide Filesystem Name' : 'Show Filesystem Name'}
-                  </div>
-                </Dropdown>
-              </div>
-              <div className="flex justify-end">
-                <Button type="button" color="secondary" variant="ghost" onClick={onClose} className="mr-2">
-                  Cancel
-                </Button>
-                <Button type="submit" data-testid="create-new-request-button">
-                  Create
-                </Button>
-              </div>
-            </div>
           </form>
+          {/* Outside the <form>: the picker has its own buttons and Enter handlers that must not submit it. */}
+          <div className={`mt-4 new-request-location ${formik.values.requestType === 'from-curl' ? 'curl-layout' : ''}`}>
+            <label className="block font-medium mb-2">Save to</label>
+            <CollectionLocationPicker
+              value={location}
+              onChange={handleLocationChange}
+              actions={(
+                <>
+                  <div className="flex advanced-options">
+                    <Dropdown onCreate={onAdvancedDropdownCreate} icon={<AdvancedOptions />} placement="bottom-start">
+                      <div
+                        className="dropdown-item"
+                        key="show-filesystem-name"
+                        onClick={() => {
+                          advancedDropdownTippyRef.current.hide();
+                          toggleShowFilesystemName(!showFilesystemName);
+                        }}
+                      >
+                        {showFilesystemName ? 'Hide Filesystem Name' : 'Show Filesystem Name'}
+                      </div>
+                    </Dropdown>
+                  </div>
+                  <Button type="button" color="secondary" variant="ghost" onClick={onClose}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" form={FORM_ID} disabled={!targetCollection} data-testid="create-new-request-button">
+                    Create
+                  </Button>
+                </>
+              )}
+            />
+          </div>
         </Modal>
       </StyledWrapper>
     </Portal>

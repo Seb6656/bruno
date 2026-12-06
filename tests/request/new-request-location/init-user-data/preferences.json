@@ -1,0 +1,8 @@
+{
+  "lastOpenedCollections": ["{{collectionA}}", "{{collectionB}}"],
+  "preferences": {
+    "general": {
+      "defaultLocation": "{{defaultLocation}}"
+    }
+  }
+}

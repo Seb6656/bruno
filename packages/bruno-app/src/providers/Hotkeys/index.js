@@ -15,6 +15,7 @@ import { setLocalStorageValue, SIDEBAR_COLLAPSED_KEY } from 'utils/common/localS
 import { openDevtoolsAndSwitchToTerminal } from 'utils/terminal';
 import { isEnvironmentValidationError } from 'utils/environments';
 import toast from 'react-hot-toast';
+import useKeybinding from 'hooks/useKeybinding';
 import { getKeyBindingsForActionAllOS } from './keyMappings';
 
 export const HotkeysContext = React.createContext();
@@ -418,6 +419,16 @@ export const HotkeysProvider = (props) => {
     };
   }, [userKeyBindings, keybindingsEnabled]);
 
+  // New request with no tab open: starts on the collection list. Everywhere else the binding belongs to
+  // RequestTab (an active tab, no sidebar folder/collection focus) or the sidebar rows (focused folder/collection),
+  // and Mousetrap keeps one handler per combo, so this is on only when none of those can be: no active tab
+  // (a tab always renders its RequestTab) and nothing focused in the sidebar (null; '' is a focused request row).
+  const hasActiveTab = Boolean(activeTabUid) && tabs.some((t) => t.uid === activeTabUid);
+  useKeybinding('newRequest', () => {
+    setShowNewRequestModal(true);
+    return false;
+  }, { enabled: !hasActiveTab && focusedSidebarPath === null });
+
   // Zoom in
   useEffect(() => {
     bindAction('zoomIn', () => {
@@ -469,12 +480,10 @@ export const HotkeysProvider = (props) => {
     };
   }, [userKeyBindings, keybindingsEnabled]);
 
-  const currentCollection = getCurrentCollection();
-
   return (
     <HotkeysContext.Provider {...props} value="hotkey">
       {showNewRequestModal && (
-        <NewRequest collectionUid={currentCollection?.uid} onClose={() => setShowNewRequestModal(false)} />
+        <NewRequest onClose={() => setShowNewRequestModal(false)} />
       )}
       {showGlobalSearchModal && (
         <GlobalSearchModal isOpen={showGlobalSearchModal} onClose={() => setShowGlobalSearchModal(false)} />

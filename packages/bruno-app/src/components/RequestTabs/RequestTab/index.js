@@ -10,7 +10,6 @@ import { saveGlobalEnvironment } from 'providers/ReduxStore/slices/global-enviro
 import { useTheme } from 'providers/Theme';
 import { useDispatch, useSelector } from 'react-redux';
 import { findItemInCollection, findItemInCollectionByPathname, hasRequestChanges, areItemsLoading, isItemTransientRequest } from 'utils/collections';
-import { resolveNewRequestTarget } from './resolveNewRequestTarget';
 import ConfirmRequestClose from './ConfirmRequestClose';
 import ConfirmCollectionClose from './ConfirmCollectionClose';
 import ConfirmFolderClose from './ConfirmFolderClose';
@@ -48,7 +47,7 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
   const [showConfirmEnvironmentClose, setShowConfirmEnvironmentClose] = useState(false);
   const [showConfirmGlobalEnvironmentClose, setShowConfirmGlobalEnvironmentClose] = useState(false);
   const [showConfirmApiSpecClose, setShowConfirmApiSpecClose] = useState(false);
-  const [newRequestTarget, setNewRequestTarget] = useState(null);
+  const [showNewRequestModal, setShowNewRequestModal] = useState(false);
 
   const menuDropdownRef = useRef();
 
@@ -230,7 +229,7 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
   const activeTabUid = useSelector((state) => state.tabs.activeTabUid);
   const isActive = tab.uid === activeTabUid;
   // Truthy only when a sidebar folder/collection is focused; those own the
-  // new-request shortcut (with folder targeting), so the tab handler yields to them.
+  // new-request shortcut, so the tab handler yields to them.
   const focusedSidebarPath = useSelector((state) => state.app.focusedSidebarPath);
 
   // Close tab shortcut — draft-aware, only active for the focused tab
@@ -328,18 +327,15 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
   }, { enabled: isActive, deps: [isActive, tab, item, collection, folder, globalEnvironmentDraft] });
 
   const openNewRequest = useCallback(() => {
-    const target = resolveNewRequestTarget({ tab, item, collection, folder });
-    if (target) {
-      setNewRequestTarget(target);
-    }
-  }, [tab, item, collection, folder]);
+    setShowNewRequestModal(true);
+  }, []);
 
   const isNewRequestShortcutEnabled = isActive && !focusedSidebarPath;
 
   useKeybinding('newRequest', () => {
     openNewRequest();
     return false;
-  }, { enabled: isNewRequestShortcutEnabled, deps: [isActive, focusedSidebarPath, tab, item, collection, folder] });
+  }, { enabled: isNewRequestShortcutEnabled, deps: [isActive, focusedSidebarPath] });
 
   const handleCloseEnvironmentSettings = (event) => {
     if (!collection?.environmentsDraft) {
@@ -371,12 +367,8 @@ const RequestTab = ({ tab, collection, tabIndex, collectionRequestTabs, folderUi
     setShowConfirmApiSpecClose(true);
   };
 
-  const newRequestModal = newRequestTarget ? (
-    <NewRequest
-      collectionUid={newRequestTarget.collectionUid}
-      item={newRequestTarget.item}
-      onClose={() => setNewRequestTarget(null)}
-    />
+  const newRequestModal = showNewRequestModal ? (
+    <NewRequest onClose={() => setShowNewRequestModal(false)} />
   ) : null;
 
   if (specialTabs.includes(tab.type)) {
@@ -844,7 +836,7 @@ function RequestTabMenu({ menuDropdownRef, tabLabelRef, collectionRequestTabs, t
     {
       id: 'new-request',
       label: 'New Request',
-      // newRequest fires only for the active tab while no sidebar item is focused; otherwise it targets a different folder
+      // newRequest fires only for the active tab while no sidebar item is focused; otherwise the focused sidebar item owns it
       shortcut: showNewRequestShortcut ? getKeybindingDisplayText('newRequest') : '',
       onClick: onNewRequest
     },
