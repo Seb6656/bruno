@@ -4,7 +4,6 @@ import { IconChevronRight, IconChevronLeft } from '@tabler/icons';
 import { useSelector, useDispatch } from 'react-redux';
 import { focusTab, reorderTabs } from 'providers/ReduxStore/slices/tabs';
 import { revealTabInSidebar } from 'providers/ReduxStore/slices/collections/actions';
-import NewRequest from 'components/Sidebar/NewRequest';
 import CollectionHeader from './CollectionHeader';
 import RequestTab from './RequestTab';
 import StyledWrapper from './StyledWrapper';
@@ -19,7 +18,6 @@ const RequestTabs = () => {
   const tabsRef = useRef();
   const scrollContainerRef = useRef();
   const collectionTabsRef = useRef();
-  const [newRequestModalOpen, setNewRequestModalOpen] = useState(false);
   const [tabOverflowStates, setTabOverflowStates] = useState({});
   const [showChevrons, setShowChevrons] = useState(false);
   const activeTabUid = useSelector(selectActiveTabUid);
@@ -119,9 +117,6 @@ const RequestTabs = () => {
   // Todo: Must support ephemeral requests
   return (
     <StyledWrapper>
-      {newRequestModalOpen && (
-        <NewRequest collectionUid={activeCollection?.uid} onClose={() => setNewRequestModalOpen(false)} />
-      )}
       {collectionRequestTabs && collectionRequestTabs.length ? (
         <>
           {activeCollection && (

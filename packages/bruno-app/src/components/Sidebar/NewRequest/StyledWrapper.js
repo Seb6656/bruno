@@ -34,8 +34,24 @@ const StyledWrapper = styled.div`
   }
 
   textarea.curl-command {
-    min-height: 150px;
+    min-height: 100px;
   }
+  /* Keep Create inside a small window: the picker's lists shrink with the viewport. The offsets are */
+  /* the height of everything else in the modal (measured), so the lists get what is left. */
+  .new-request-location {
+    --new-request-list-max-height: clamp(120px, calc(100vh - 509px), 256px);
+
+    .folder-list,
+    .collection-list {
+      max-height: var(--new-request-list-max-height);
+    }
+
+    /* The cURL layout has a taller input, so the lists get less room. */
+    &.curl-layout {
+      --new-request-list-max-height: clamp(120px, calc(100vh - 606px), 256px);
+    }
+  }
+
   .dropdown {
     width: fit-content;
 
